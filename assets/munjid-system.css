@@ -194,29 +194,6 @@
   .proto-theme:active{background:rgba(255,255,255,.1);transform:translateY(1px)}
   .proto-theme[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--text-on-accent)}
 
-  .proto-switch{
-    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
-    z-index:70;display:flex;align-items:center;gap:8px;
-    background:#0a1729;color:#fff;border:1px solid rgba(255,255,255,.18);
-    border-radius:var(--r-pill);padding:6px 8px;
-    box-shadow:0 16px 44px rgba(0,0,0,.5);
-    direction:ltr;max-width:calc(100vw - 20px);
-  }
-  .sw-btn{
-    width:36px;height:36px;flex:0 0 36px;border-radius:var(--r-pill);border:0;
-    background:rgba(255,255,255,.12);color:#fff;font-size:18px;line-height:1;
-    display:grid;place-items:center;padding:0;
-    transition:background var(--dur) var(--ease),color var(--dur) var(--ease),transform var(--dur) var(--ease);
-  }
-  .sw-btn:hover{background:var(--accent);color:var(--text-on-accent)}
-  .sw-btn:active{transform:scale(.94);background:var(--accent-active)}
-  .sw-label{
-    font-size:12.5px;padding:0 10px;white-space:nowrap;font-weight:700;
-    direction:rtl;overflow:hidden;text-overflow:ellipsis;
-  }
-  .sw-hint{display:none}
-  @media (min-width:720px){ .sw-hint{display:inline;font-size:11px;color:#b8c7da;margin-inline-start:4px;font-weight:400} }
-
   /* ================= المكوّنات المشتركة ================= */
   .task-check{
     position:relative;
@@ -278,7 +255,7 @@
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);
   }
   .v-a-main{
-    padding:16px clamp(16px,2.4vw,32px) 88px;min-width:0;
+    padding:16px clamp(16px,2.4vw,32px) 30px;min-width:0;
     background:var(--bg-glow),var(--bg);
   }
   .v-a-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -553,7 +530,7 @@
     .v-a-work-grid{grid-template-columns:1fr}
   }
   @media (max-width:640px){
-    .v-a-main{padding:16px 14px 96px}
+    .v-a-main{padding:16px 14px 30px}
     .v-a-stats{grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);max-width:none;gap:8px}
     .v-a-stats-divider{width:auto;height:auto;min-height:100%}
     .v-a-stat{padding:6px 9px}
@@ -574,7 +551,7 @@
   /* ================= الاتجاه B — لوحة المسار ================= */
   .v-b{
     background:var(--bg-glow),var(--bg);min-height:calc(100vh - 30px);
-    padding-bottom:96px;color:var(--text);
+    padding-bottom:24px;color:var(--text);
   }
   .v-b-top{
     background:linear-gradient(100deg,var(--sidebar-2) 0%,var(--sidebar) 58%,var(--sidebar-active) 100%);
@@ -691,7 +668,7 @@
   /* ================= الاتجاه C — خطة اليوم ================= */
   .v-c{
     background:var(--bg-glow),var(--bg);min-height:calc(100vh - 30px);
-    padding-bottom:100px;color:var(--text);
+    padding-bottom:24px;color:var(--text);
   }
   .v-c-wrap{max-width:1120px;margin:0 auto;padding:24px clamp(18px,4vw,38px) 30px}
   .v-c-top{

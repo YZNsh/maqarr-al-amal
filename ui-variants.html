@@ -12,11 +12,6 @@
 <div class="proto-strip"><b>نموذج أولي للواجهة</b> — بيانات تجريبية، بلا حفظ وبلا اتصال بخادم <button type="button" class="proto-theme" id="themeToggle" aria-pressed="false" title="تبديل إلى الوضع الفاتح">الوضع الفاتح</button><a class="proto-theme" href="states.html" style="text-decoration:none">دليل الحالات</a></div>
 <main id="app"></main>
 
-<div class="proto-switch" role="group" aria-label="تبديل بدائل الواجهة">
-  <button type="button" class="sw-btn" id="prev" aria-label="البديل السابق" title="البديل السابق">←</button>
-  <div class="sw-label" id="variantLabel">A — مساحة عمل منجد</div>
-  <button type="button" class="sw-btn" id="next" aria-label="البديل التالي" title="البديل التالي">→</button>
-</div>
 <div id="editModalRoot"></div>
 
 <script>
@@ -813,7 +808,8 @@ if(!variants[current]) current = 'A';
 function render(){
   document.body.classList.toggle('variant-a', current === 'A');
   document.getElementById('app').innerHTML = variants[current].render();
-  document.getElementById('variantLabel').textContent = current + ' — ' + variants[current].name;
+  const variantLabel = document.getElementById('variantLabel');
+  if(variantLabel) variantLabel.textContent = current + ' — ' + variants[current].name;
   document.title = 'نموذج واجهة منجد · ' + current + ' — ' + variants[current].name;
   if(current === 'A') updateNotifUI();
 }
@@ -1096,8 +1092,10 @@ function startScheduleRefresh(){
   }, 650);
 }
 
-document.getElementById('prev').addEventListener('click', () => step(-1));
-document.getElementById('next').addEventListener('click', () => step(1));
+const prevBtn = document.getElementById('prev');
+const nextBtn = document.getElementById('next');
+if(prevBtn) prevBtn.addEventListener('click', () => step(-1));
+if(nextBtn) nextBtn.addEventListener('click', () => step(1));
 
 document.getElementById('app').addEventListener('click', e => {
   const navBtn = e.target.closest('[data-a-nav]');

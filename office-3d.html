@@ -316,7 +316,8 @@
   const sun = new THREE.DirectionalLight(0xfff3e4, 0.95);
   sun.position.set(-6, 15, 9);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const shadowSize = isTouch ? 1024 : 2048;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
   sun.shadow.camera.left = -14;
   sun.shadow.camera.right = 14;
   sun.shadow.camera.top = 14;
@@ -328,6 +329,9 @@
   const warm = new THREE.PointLight(0xffc48c, 0.35, 26);
   warm.position.set(0, 4.5, 7);
   scene.add(warm);
+  const backFill = new THREE.PointLight(0x9fd4fb, 0.42, 24);
+  backFill.position.set(0, 3.8, -3.4);
+  scene.add(backFill);
 
   const materials = new Map();
   function mat(color, opts){
@@ -468,8 +472,49 @@
     ctx.beginPath(); ctx.arc(w / 2, h / 2, 10, 0, Math.PI * 2); ctx.fill();
   });
   const wallClock = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.66), new THREE.MeshBasicMaterial({map: clockTex, transparent: true}));
-  wallClock.position.set(-6.75, 3.22, -5.94);
+  wallClock.position.set(-6.75, 3.3, -5.94);
   scene.add(wallClock);
+
+  /* حليات الجدران: إطار علوي ولوحة فنية */
+  const crownBack = mesh(new THREE.BoxGeometry(18.0, 0.16, 0.1), mat(0xf7fbff, {rough: 0.6}));
+  crownBack.position.set(0, 4.08, -5.98);
+  crownBack.castShadow = false;
+  scene.add(crownBack);
+  [-1, 1].forEach(function(side){
+    const crownSide = mesh(new THREE.BoxGeometry(0.1, 0.16, 12.0), mat(0xf7fbff, {rough: 0.6}));
+    crownSide.position.set(side * 8.88, 4.08, 0);
+    crownSide.castShadow = false;
+    scene.add(crownSide);
+  });
+  const posterTex = canvasTexture(512, 300, function(ctx, w, h){
+    ctx.fillStyle = '#0b2d6b';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#f7fbff';
+    roundRect(ctx, 18, 18, w - 36, h - 36, 22);
+    ctx.fill();
+    ctx.fillStyle = '#fa6e29';
+    roundRect(ctx, 40, 44, 10, h - 88, 5);
+    ctx.fill();
+    ctx.fillStyle = '#0b2d6b';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = 'bold 68px "Geeza Pro", Tahoma, Arial';
+    ctx.fillText('نعمل معًا', w - 54, 142);
+    ctx.fillStyle = '#1f5ea8';
+    ctx.font = '32px "Geeza Pro", Tahoma, Arial';
+    ctx.fillText('فريق منجد · تشخيص وتطوير', w - 54, 204);
+    ctx.fillStyle = '#f2c94c';
+    ctx.beginPath(); ctx.arc(92, 228, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1f5ea8';
+    ctx.beginPath(); ctx.arc(132, 228, 11, 0, Math.PI * 2); ctx.fill();
+  });
+  const posterFrame = mesh(new THREE.BoxGeometry(1.88, 1.12, 0.08), mat(0x0b2d6b, {rough: 0.6}));
+  posterFrame.position.set(-6.75, 2.32, -5.99);
+  posterFrame.castShadow = false;
+  scene.add(posterFrame);
+  const poster = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 0.96), new THREE.MeshBasicMaterial({map: posterTex}));
+  poster.position.set(-6.75, 2.32, -5.94);
+  scene.add(poster);
 
   [-1, 1].forEach(function(side){
     const wall = mesh(new THREE.BoxGeometry(0.3, 4.2, 12.3), mat(0xe1ebf3, {rough: 0.95}));
@@ -504,6 +549,21 @@
       sill.position.set(side * 8.76, 1.35, z);
       sill.castShadow = false;
       scene.add(sill);
+      [-1.92, 1.92].forEach(function(dz){
+        const curtain = mesh(new THREE.BoxGeometry(0.07, 2.5, 0.36), mat(0x1a4a82, {rough: 0.95}));
+        curtain.position.set(side * 8.78, 2.42, z + dz);
+        curtain.castShadow = false;
+        scene.add(curtain);
+        const tie = mesh(new THREE.BoxGeometry(0.085, 0.16, 0.38), mat(0xfa6e29, {rough: 0.7}));
+        tie.position.set(side * 8.775, 1.55, z + dz);
+        tie.castShadow = false;
+        scene.add(tie);
+      });
+      const rod = mesh(new THREE.CylinderGeometry(0.04, 0.04, 4.15, 10), mat(0xc9a35c, {rough: 0.35, metal: 0.55}));
+      rod.rotation.x = Math.PI / 2;
+      rod.position.set(side * 8.77, 3.69, z);
+      rod.castShadow = false;
+      scene.add(rod);
     });
   });
 
@@ -619,6 +679,46 @@
     });
   })();
 
+  /* ركن القهوة على الجدار الأيسر */
+  function addCoffeeCorner(){
+    const g = new THREE.Group();
+    g.position.set(-8.62, 0, 2.0);
+    const body = mesh(new THREE.BoxGeometry(0.62, 0.82, 2.0), mat(0x0f2f5f, {rough: 0.78}));
+    body.position.y = 0.41; g.add(body);
+    const top = mesh(new THREE.BoxGeometry(0.68, 0.06, 2.08), mat(0xf2eadf, {rough: 0.55}));
+    top.position.y = 0.85; g.add(top);
+    [-0.5, 0.5].forEach(function(dz){
+      const door = mesh(new THREE.BoxGeometry(0.03, 0.66, 0.86), mat(0x1a4a82, {rough: 0.7}));
+      door.position.set(0.33, 0.42, dz); g.add(door);
+      const handle = mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.2, 8), mat(0xf2c94c, {rough: 0.3, metal: 0.6}));
+      handle.position.set(0.365, 0.42, dz + 0.3); g.add(handle);
+    });
+    const machine = mesh(new THREE.BoxGeometry(0.4, 0.5, 0.46), mat(0x1b2634, {rough: 0.32, metal: 0.25}));
+    machine.position.set(0.02, 1.13, -0.5); g.add(machine);
+    const plate = mesh(new THREE.BoxGeometry(0.03, 0.26, 0.32), mat(0x32465c, {rough: 0.35}));
+    plate.position.set(0.225, 1.17, -0.5); g.add(plate);
+    const led = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.04), new THREE.MeshBasicMaterial({color: 0xfa6e29}));
+    led.position.set(0.242, 1.31, -0.5); led.rotation.y = Math.PI / 2; g.add(led);
+    const drip = mesh(new THREE.BoxGeometry(0.38, 0.05, 0.4), mat(0x0d151e, {rough: 0.4}));
+    drip.position.set(0.08, 0.93, -0.5); g.add(drip);
+    const carafe = mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.2, 14), mat(0x9fd4fb, {rough: 0.15, metal: 0.2}));
+    carafe.position.set(0.1, 1.03, -0.44); g.add(carafe);
+    [0.06, 0.3, 0.54].forEach(function(cz){
+      const cup = mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.11, 12), mat(0xf7fbff, {rough: 0.5}));
+      cup.position.set(0.1, 0.935, cz); g.add(cup);
+    });
+    const tray = mesh(new THREE.BoxGeometry(0.34, 0.025, 0.78), mat(0xc9a35c, {rough: 0.45, metal: 0.3}));
+    tray.position.set(0.08, 0.885, 0.3); g.add(tray);
+    const pot = mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.14, 12), mat(0xf2eadf, {rough: 0.7}));
+    pot.position.set(0, 0.95, 0.88); g.add(pot);
+    [[0, 1.12, 0.88, 0.12], [-0.06, 1.06, 0.9, 0.09], [0.07, 1.07, 0.86, 0.09]].forEach(function(p){
+      const leaf = mesh(new THREE.SphereGeometry(p[3], 10, 8), mat(0x2c7a5f, {rough: 0.95}));
+      leaf.position.set(p[0], p[1], p[2]); g.add(leaf);
+    });
+    g.traverse(function(o){ if(o.isMesh) o.castShadow = true; });
+    scene.add(g);
+  }
+
   const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
   function arDigits(s){ return String(s).replace(/\d/g, d => AR_DIGITS[Number(d)]); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
@@ -633,28 +733,28 @@
   const EMPLOYEES = [
     {
       id:'abrar', name:'أبرار', initials:'أب', role:'مستشارة تشخيص', status:'في المكتب', statusKind:'available',
-      shirt:0x1f5ea8, pants:0x1b2c46, hair:0x2a1b16, skin:0xe6b98f,
+      shirt:0x1f5ea8, pants:0x1b2c46, hair:0x2a1b16, skin:0xe6b98f, hairStyle:'long',
       desk:{x:-5.8, z:-2.7}, timerOffset:420,
       lines:['أهلًا يزن، جهّزت ملاحظاتي على أسئلة التشخيص.', 'أحتاج مراجعتك لخريطة أصحاب المصلحة قبل الاجتماع القادم.'],
       tasks:[{text:'مراجعة أسئلة نموذج التشخيص', done:false}, {text:'تسليم مسودة مراجعة النموذج', done:false}, {text:'تلخيص ملاحظات الاجتماع الأول', done:true}]
     },
     {
       id:'hasan', name:'حسن', initials:'حس', role:'مراجع تقارير', status:'في المكتب', statusKind:'busy',
-      shirt:0x2c7a5f, pants:0x22324a, hair:0x1d1a18, skin:0xd4a373,
+      shirt:0x2c7a5f, pants:0x22324a, hair:0x1d1a18, skin:0xd4a373, hairStyle:'short', glasses:true,
       desk:{x:5.8, z:0.4}, timerOffset:960,
       lines:['راجعت دليل التشخيص السريع، بقيته يحتاج مثالًا أوضح.', 'التقرير الأخير جاهز لمراجعتك متى ما فرغت.'],
       tasks:[{text:'مراجعة دليل التشخيص السريع', done:true}, {text:'اعتماد مثال خريطة أصحاب المصلحة', done:false}]
     },
     {
       id:'razan', name:'رزان', initials:'رز', role:'باحثة', status:'في المكتب', statusKind:'available',
-      shirt:0x6d4c9a, pants:0x22324a, hair:0x3a241b, skin:0xedc4a2,
+      shirt:0x6d4c9a, pants:0x22324a, hair:0x3a241b, skin:0xedc4a2, hairStyle:'bun',
       desk:{x:5.8, z:-2.7}, timerOffset:1440,
       lines:['جمعت ملاحظات الفريق على المحاور، وفيها ثلاث نقاط متكررة.', 'أقدر ألخص المقابلات قبل نهاية اليوم.'],
       tasks:[{text:'جمع ملاحظات الفريق على المحاور', done:false}, {text:'إعداد مسودة تقرير التقدم الشهري', done:false}, {text:'إرسال الأسئلة الناقصة', done:true}]
     },
     {
       id:'jumana', name:'جمانة', initials:'جم', role:'منسقة مشاريع', status:'في المكتب', statusKind:'meeting',
-      shirt:0xd94812, pants:0x22324a, hair:0x221713, skin:0xdfb18c,
+      shirt:0xd94812, pants:0x22324a, hair:0x221713, skin:0xdfb18c, hairStyle:'wavy',
       desk:{x:-5.8, z:0.4}, timerOffset:240,
       lines:['أنا في اجتماع قصير، أرجع لك بعد عشر دقائق.', 'جهّزت مثال خريطة أصحاب المصلحة للمراجعة.'],
       tasks:[{text:'تجهيز مثال خريطة أصحاب المصلحة', done:false}, {text:'متابعة مواعيد الفريق', done:true}]
@@ -956,7 +1056,7 @@
       const calloutTex = makeRequestCalloutTexture(pending[0], pending.length);
       const callout = new THREE.Sprite(new THREE.SpriteMaterial({map: calloutTex, transparent: true, depthTest: false, depthWrite: false}));
       callout.scale.set(1.85, 0.42, 1);
-      callout.position.set(towardCenter * 0.6, 1.88, -0.18);
+      callout.position.set(0, 3.04, -0.8);
       callout.renderOrder = 23;
       holder.add(callout);
       group.add(holder);
@@ -1034,6 +1134,10 @@
     screen.position.y = 0.61; monitor.add(screen);
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.46), new THREE.MeshBasicMaterial({color: 0x1f5ea8}));
     glow.position.set(0, 0.61, -0.037); glow.rotation.y = Math.PI; monitor.add(glow);
+    const monitorLogo = mesh(new THREE.BoxGeometry(0.16, 0.035, 0.01), mat(0xfa6e29, {rough: 0.5}));
+    monitorLogo.position.set(0, 0.61, 0.038); monitor.add(monitorLogo);
+    const monitorBar = mesh(new THREE.BoxGeometry(0.5, 0.025, 0.01), mat(0x2b4058, {rough: 0.5}));
+    monitorBar.position.set(0, 0.29, 0.038); monitor.add(monitorBar);
     g.add(monitor);
 
     const keyboard = mesh(new THREE.BoxGeometry(0.72, 0.045, 0.24), mat(0xe6edf3, {rough: 0.6}));
@@ -1049,6 +1153,33 @@
     const leaves = mesh(new THREE.SphereGeometry(0.072, 10, 8), mat(0x2c7a5f, {rough: 0.95}));
     leaves.scale.set(1, 1.3, 1);
     leaves.position.set(0.98, 1.07, -0.28); g.add(leaves);
+
+    /* مصباح مكتبي دافئ */
+    const lampBase = mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.035, 16), mat(0x1d2f45, {rough: 0.4, metal: 0.3}));
+    lampBase.position.set(-1.0, 0.938, -0.27); g.add(lampBase);
+    const lampStem = mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.5, 10), mat(0xf2c94c, {rough: 0.35, metal: 0.55}));
+    lampStem.position.set(-1.0, 1.2, -0.27); g.add(lampStem);
+    const lampShade = mesh(new THREE.ConeGeometry(0.16, 0.17, 18, 1, false), new THREE.MeshStandardMaterial({color: 0xfa6e29, roughness: 0.55}));
+    lampShade.position.set(-0.93, 1.4, -0.19);
+    lampShade.rotation.z = -0.35; lampShade.rotation.x = 0.25; g.add(lampShade);
+    const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), new THREE.MeshBasicMaterial({color: 0xffe4ad}));
+    lampBulb.position.set(-0.87, 1.35, -0.13); g.add(lampBulb);
+
+    /* دفتر وعلبة أقلام */
+    const notebook = mesh(new THREE.BoxGeometry(0.34, 0.035, 0.25), mat(0x1f5ea8, {rough: 0.7}));
+    notebook.position.set(-0.28, 0.94, 0.41); notebook.rotation.y = 0.16; g.add(notebook);
+    const notebookPages = mesh(new THREE.BoxGeometry(0.31, 0.022, 0.22), mat(0xf7fbff, {rough: 0.85}));
+    notebookPages.position.set(-0.27, 0.962, 0.408); notebookPages.rotation.y = 0.16; g.add(notebookPages);
+    const pen = mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.2, 8), mat(0xfa6e29, {rough: 0.4}));
+    pen.rotation.z = Math.PI / 2; pen.rotation.y = 0.4;
+    pen.position.set(-0.06, 0.972, 0.39); g.add(pen);
+    const penCup = mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.16, 12), mat(0xd6e8f7, {rough: 0.5}));
+    penCup.position.set(0.93, 1.0, 0.12); g.add(penCup);
+    [[-0.02, 1.16, 0.11, 0x1f5ea8], [0.025, 1.17, 0.13, 0xfa6e29]].forEach(function(p){
+      const pencil = mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.2, 6), mat(p[3], {rough: 0.5}));
+      pencil.position.set(0.93 + p[0], p[1], 0.12 + (p[0] < 0 ? 0 : 0.02));
+      pencil.rotation.z = p[0] < 0 ? 0.12 : -0.1; g.add(pencil);
+    });
 
     if(accentColor){
       const stripe = mesh(new THREE.BoxGeometry(2.4, 0.035, 0.05), mat(accentColor, {rough: 0.6}));
@@ -1096,34 +1227,159 @@
     return spr;
   }
 
-  function makeHead(skin, hair){
+  function makeHead(skin, hair, style, options){
+    options = options || {};
     const g = new THREE.Group();
-    const head = mesh(new THREE.SphereGeometry(0.27, 20, 16), mat(skin, {rough: 0.9}));
+    const skinMat = mat(skin, {rough: 0.86});
+    const hairMat = mat(hair, {rough: 0.95});
+    const head = mesh(new THREE.SphereGeometry(0.27, 24, 18), skinMat);
+    head.scale.set(0.96, 1.04, 0.96);
     g.add(head);
-    const hairCap = mesh(new THREE.SphereGeometry(0.287, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.54), mat(hair, {rough: 0.95}));
-    hairCap.position.y = 0.015;
+
+    const neck = mesh(new THREE.CylinderGeometry(0.095, 0.108, 0.16, 14), skinMat, false);
+    neck.position.y = -0.3;
+    g.add(neck);
+
+    const hairCap = mesh(new THREE.SphereGeometry(0.288, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.38), hairMat);
+    hairCap.position.y = 0.035;
     g.add(hairCap);
-    const eyeMat = mat(0x1b1b1b, {rough: 0.35});
+    const backCap = mesh(new THREE.SphereGeometry(0.278, 20, 14), hairMat);
+    backCap.scale.set(0.98, 0.95, 0.55);
+    backCap.position.set(0, -0.02, -0.14);
+    g.add(backCap);
+    const fringe = mesh(new THREE.SphereGeometry(0.14, 16, 10), hairMat, false);
+    fringe.scale.set(1.45, 0.5, 0.72);
+    fringe.position.set(-0.04, 0.205, 0.15);
+    fringe.rotation.z = 0.14;
+    g.add(fringe);
+
+    if(style === 'long' || style === 'wavy'){
+      const backHair = mesh(new THREE.SphereGeometry(0.29, 20, 16), hairMat);
+      backHair.scale.set(0.96, 1.05, 0.55);
+      backHair.position.set(0, -0.12, -0.12);
+      g.add(backHair);
+      [-1, 1].forEach(function(side){
+        const lock = mesh(new THREE.SphereGeometry(0.08, 14, 12), hairMat);
+        lock.scale.set(0.62, 1.15, 0.72);
+        lock.position.set(side * 0.23, -0.12, 0.02);
+        g.add(lock);
+        if(style === 'wavy'){
+          const wave = mesh(new THREE.SphereGeometry(0.1, 14, 12), hairMat);
+          wave.scale.set(0.72, 0.9, 0.7);
+          wave.position.set(side * 0.225, -0.27, -0.04);
+          g.add(wave);
+        }
+      });
+    } else if(style === 'bun'){
+      const bun = mesh(new THREE.SphereGeometry(0.135, 16, 14), hairMat);
+      bun.position.set(0, 0.2, -0.25);
+      g.add(bun);
+      [-1, 1].forEach(function(side){
+        const strand = mesh(new THREE.SphereGeometry(0.075, 12, 10), hairMat);
+        strand.scale.set(0.7, 1.25, 0.8);
+        strand.position.set(side * 0.245, -0.02, 0.05);
+        g.add(strand);
+      });
+    } else {
+      const quiff = mesh(new THREE.SphereGeometry(0.15, 16, 12), hairMat);
+      quiff.scale.set(1.15, 0.62, 0.8);
+      quiff.position.set(0.02, 0.215, 0.09);
+      g.add(quiff);
+      [-1, 1].forEach(function(side){
+        const burn = mesh(new THREE.BoxGeometry(0.04, 0.12, 0.08), hairMat, false);
+        burn.position.set(side * 0.245, 0.02, 0.03);
+        g.add(burn);
+      });
+    }
+
     [-1, 1].forEach(function(side){
-      const eye = mesh(new THREE.SphereGeometry(0.03, 10, 8), eyeMat, false);
-      eye.position.set(side * 0.095, 0.025, 0.245);
-      g.add(eye);
+      const ear = mesh(new THREE.SphereGeometry(0.052, 12, 10), skinMat, false);
+      ear.scale.set(0.6, 1, 0.8);
+      ear.position.set(side * 0.258, -0.01, 0.01);
+      g.add(ear);
     });
-    const nose = mesh(new THREE.SphereGeometry(0.036, 10, 8), mat(skin, {rough: 0.9}), false);
-    nose.position.set(0, -0.03, 0.27);
+
+    const eyeWhiteMat = mat(0xffffff, {rough: 0.4});
+    const irisMat = mat(0x2a1a12, {rough: 0.3});
+    [-1, 1].forEach(function(side){
+      const white = mesh(new THREE.SphereGeometry(0.048, 12, 10), eyeWhiteMat, false);
+      white.scale.set(0.9, 1.0, 0.45);
+      white.position.set(side * 0.092, 0.035, 0.238);
+      g.add(white);
+      const pupil = mesh(new THREE.SphereGeometry(0.026, 10, 8), irisMat, false);
+      pupil.position.set(side * 0.092, 0.03, 0.267);
+      g.add(pupil);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 6), new THREE.MeshBasicMaterial({color: 0xffffff}));
+      glint.position.set(side * 0.085, 0.045, 0.288);
+      g.add(glint);
+      const brow = mesh(new THREE.BoxGeometry(0.085, 0.022, 0.02), hairMat, false);
+      brow.position.set(side * 0.092, 0.108, 0.246);
+      brow.rotation.z = side * -0.12;
+      g.add(brow);
+    });
+
+    const nose = mesh(new THREE.SphereGeometry(0.036, 12, 10), skinMat, false);
+    nose.position.set(0, -0.015, 0.265);
+    nose.scale.set(0.9, 1.1, 0.85);
     g.add(nose);
+
+    const mouth = mesh(new THREE.TorusGeometry(0.052, 0.012, 8, 16, Math.PI), mat(0x8d3d32, {rough: 0.6}), false);
+    mouth.position.set(0, -0.075, 0.252);
+    mouth.rotation.z = Math.PI;
+    g.add(mouth);
+
+    if(options.beard){
+      const beard = mesh(new THREE.SphereGeometry(0.21, 16, 12), hairMat, false);
+      beard.scale.set(0.96, 0.58, 0.58);
+      beard.position.set(0, -0.18, 0.08);
+      g.add(beard);
+    }
+    if(options.glasses){
+      const frameMat = mat(0x1b2634, {rough: 0.3, metal: 0.4});
+      [-1, 1].forEach(function(side){
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.011, 8, 18), frameMat);
+        ring.position.set(side * 0.095, 0.035, 0.283);
+        g.add(ring);
+        const temple = mesh(new THREE.BoxGeometry(0.014, 0.014, 0.16), frameMat, false);
+        temple.position.set(side * 0.165, 0.035, 0.215);
+        g.add(temple);
+      });
+      const bridge = mesh(new THREE.BoxGeometry(0.08, 0.014, 0.014), frameMat, false);
+      bridge.position.set(0, 0.035, 0.286);
+      g.add(bridge);
+    }
     return g;
   }
 
   function addChair(parent, color){
-    const seat = mesh(new THREE.BoxGeometry(0.62, 0.08, 0.58), mat(0x233b5c, {rough: 0.8}));
-    seat.position.set(0, 0.55, -0.02); parent.add(seat);
-    const back = mesh(new THREE.BoxGeometry(0.62, 0.6, 0.08), mat(color || 0x233b5c, {rough: 0.8}));
-    back.position.set(0, 0.93, -0.3); parent.add(back);
-    const post = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.48, 10), mat(0x263547, {rough: 0.5}));
+    const metalMat = mat(0x263547, {rough: 0.42, metal: 0.25});
+    const seat = mesh(new THREE.BoxGeometry(0.64, 0.09, 0.6), mat(0x1f3b60, {rough: 0.78}));
+    seat.position.set(0, 0.56, -0.02); parent.add(seat);
+    const cushion = mesh(new THREE.BoxGeometry(0.54, 0.045, 0.5), mat(0x2f5c8c, {rough: 0.86}));
+    cushion.position.set(0, 0.615, -0.02); parent.add(cushion);
+    const back = mesh(new THREE.BoxGeometry(0.6, 0.68, 0.08), mat(color || 0x233b5c, {rough: 0.8}));
+    back.position.set(0, 0.97, -0.32); back.rotation.x = -0.06; parent.add(back);
+    const backPad = mesh(new THREE.BoxGeometry(0.44, 0.42, 0.055), mat(0x2f5c8c, {rough: 0.86}));
+    backPad.position.set(0, 1.02, -0.273); backPad.rotation.x = -0.06; parent.add(backPad);
+    const headrest = mesh(new THREE.BoxGeometry(0.34, 0.13, 0.07), mat(0x1f5ea8, {rough: 0.8}));
+    headrest.position.set(0, 1.39, -0.345); parent.add(headrest);
+    const post = mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.44, 12), metalMat);
     post.position.set(0, 0.27, 0); parent.add(post);
-    const base = mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 16), mat(0x263547, {rough: 0.5}));
-    base.position.set(0, 0.025, 0); parent.add(base);
+    for(let i = 0; i < 5; i++){
+      const spoke = new THREE.Group();
+      spoke.rotation.y = i * Math.PI * 2 / 5;
+      const leg = mesh(new THREE.BoxGeometry(0.055, 0.045, 0.48), metalMat);
+      leg.position.set(0, 0.06, 0.22); spoke.add(leg);
+      const wheel = mesh(new THREE.SphereGeometry(0.042, 10, 8), mat(0x111c2a, {rough: 0.7}));
+      wheel.position.set(0, 0.03, 0.44); spoke.add(wheel);
+      parent.add(spoke);
+    }
+    [-1, 1].forEach(function(side){
+      const armPost = mesh(new THREE.BoxGeometry(0.055, 0.28, 0.06), metalMat);
+      armPost.position.set(side * 0.37, 0.76, -0.05); parent.add(armPost);
+      const armPad = mesh(new THREE.BoxGeometry(0.11, 0.05, 0.48), mat(0x1f3b60, {rough: 0.8}));
+      armPad.position.set(side * 0.37, 0.92, -0.05); parent.add(armPad);
+    });
   }
 
   EMPLOYEES.forEach(function(emp, i){
@@ -1132,28 +1388,53 @@
 
     const root = new THREE.Group();
     root.position.set(emp.desk.x, 0, emp.desk.z - 0.9);
-    addChair(root, 0x233b5c);
+    addChair(root, 0x1f4a7a);
 
-    const torso = mesh(new THREE.CylinderGeometry(0.28, 0.35, 0.72, 16), mat(emp.shirt, {rough: 0.9}));
-    torso.position.y = 1.1; root.add(torso);
+    const shirtMat = mat(emp.shirt, {rough: 0.86});
+    const skinMat = mat(emp.skin, {rough: 0.88});
+    const torso = mesh(new THREE.CylinderGeometry(0.25, 0.33, 0.62, 20), shirtMat);
+    torso.position.y = 1.13; root.add(torso);
+    const shoulders = mesh(new THREE.SphereGeometry(0.335, 20, 14), shirtMat);
+    shoulders.scale.set(1.06, 0.5, 0.78);
+    shoulders.position.y = 1.41; root.add(shoulders);
+    const collar = mesh(new THREE.TorusGeometry(0.108, 0.028, 8, 18), mat(0xf3f8ff, {rough: 0.7}), false);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 1.455; root.add(collar);
+    const badge = mesh(new THREE.BoxGeometry(0.085, 0.11, 0.016), mat(0xf7fbff, {rough: 0.55}), false);
+    badge.position.set(0.14, 1.24, 0.298); root.add(badge);
+    const badgeBar = mesh(new THREE.BoxGeometry(0.085, 0.028, 0.018), mat(0xfa6e29, {rough: 0.55}), false);
+    badgeBar.position.set(0.14, 1.282, 0.3); root.add(badgeBar);
+    const lanyard = mesh(new THREE.BoxGeometry(0.018, 0.2, 0.014), mat(0xfa6e29, {rough: 0.6}), false);
+    lanyard.position.set(0.14, 1.35, 0.288); lanyard.rotation.z = -0.12; root.add(lanyard);
     const lap = mesh(new THREE.BoxGeometry(0.58, 0.16, 0.56), mat(emp.pants, {rough: 0.9}));
     lap.position.set(0, 0.68, 0.16); root.add(lap);
-    const head = makeHead(emp.skin, emp.hair);
-    head.position.y = 1.69; root.add(head);
     [-1, 1].forEach(function(side){
-      const arm = mesh(new THREE.CylinderGeometry(0.075, 0.07, 0.62, 10), mat(emp.shirt, {rough: 0.9}));
-      arm.rotation.x = -Math.PI / 2.35;
-      arm.position.set(side * 0.35, 1.16, 0.3);
-      root.add(arm);
-      const hand = mesh(new THREE.SphereGeometry(0.072, 10, 8), mat(emp.skin, {rough: 0.9}));
-      hand.position.set(side * 0.35, 0.97, 0.6); root.add(hand);
+      const knee = mesh(new THREE.SphereGeometry(0.13, 12, 10), mat(emp.pants, {rough: 0.9}));
+      knee.scale.set(0.95, 0.85, 1.25);
+      knee.position.set(side * 0.16, 0.74, 0.44);
+      root.add(knee);
+      const armPivot = new THREE.Group();
+      armPivot.position.set(side * 0.34, 1.37, 0.02);
+      armPivot.rotation.x = -0.9;
+      armPivot.rotation.z = -side * 0.1;
+      const sleeve = mesh(new THREE.CylinderGeometry(0.085, 0.073, 0.5, 12), shirtMat);
+      sleeve.position.y = -0.25; armPivot.add(sleeve);
+      const cuff = mesh(new THREE.CylinderGeometry(0.076, 0.074, 0.05, 12), mat(0xf3f8ff, {rough: 0.7}), false);
+      cuff.position.y = -0.51; armPivot.add(cuff);
+      const forearm = mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.2, 12), skinMat, false);
+      forearm.position.y = -0.62; armPivot.add(forearm);
+      const hand = mesh(new THREE.SphereGeometry(0.072, 12, 10), skinMat, false);
+      hand.scale.set(1, 0.82, 1.12);
+      hand.position.set(0, -0.74, 0.01); armPivot.add(hand);
+      root.add(armPivot);
     });
+    const head = makeHead(emp.skin, emp.hair, emp.hairStyle, {glasses: emp.glasses, beard: emp.beard});
+    head.position.y = 1.69; root.add(head);
 
     const label = makeLabelSprite(emp.name, emp.role);
     label.position.set(0, 2.38, 0);
     root.add(label);
 
-    root.traverse(function(o){ if(o.isMesh) { o.castShadow = true; } });
     scene.add(root);
     npcRefs.push({emp: emp, root: root, head: head, torso: torso, phase: i * 1.7});
 
@@ -1197,9 +1478,11 @@
     clickables.push(hit);
   });
 
-  /* نبات إضافي داخل المكتب */
+  /* نبات إضافي داخل المكتب وركن القهوة */
   addPlant(8.25, -4.9, 0.85);
   obstacles.push({x: 8.25, z: -4.9, r: 0.48});
+  addCoffeeCorner();
+  obstacles.push({x: -8.62, z: 2.0, r: 0.62});
   obstacles.push({x: -8.25, z: 4.95, r: 0.58});
   obstacles.push({x: 8.25, z: 4.95, r: 0.52});
   obstacles.push({x: -8.25, z: -4.95, r: 0.5});
@@ -1208,33 +1491,65 @@
   const player = new THREE.Group();
   const playerBody = new THREE.Group();
   player.add(playerBody);
-  const pTorso = mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.72, 16), mat(0xfa6e29, {rough: 0.85}));
-  pTorso.position.y = 1.1; playerBody.add(pTorso);
-  const pHead = makeHead(0xe6b98f, 0x241813);
-  pHead.position.y = 1.69; playerBody.add(pHead);
+  const hoodieMat = mat(0xfa6e29, {rough: 0.82});
+  const playerSkinMat = mat(0xe6b98f, {rough: 0.88});
+  const pTorso = mesh(new THREE.CylinderGeometry(0.25, 0.33, 0.62, 20), hoodieMat);
+  pTorso.position.y = 1.14; playerBody.add(pTorso);
+  const pShoulders = mesh(new THREE.SphereGeometry(0.34, 20, 14), hoodieMat);
+  pShoulders.scale.set(1.06, 0.5, 0.78);
+  pShoulders.position.y = 1.41; playerBody.add(pShoulders);
+  const pHood = mesh(new THREE.SphereGeometry(0.17, 16, 12), mat(0xd95818, {rough: 0.9}));
+  pHood.scale.set(1.3, 0.55, 0.72);
+  pHood.position.set(0, 1.48, -0.13); playerBody.add(pHood);
+  const pCollar = mesh(new THREE.TorusGeometry(0.1, 0.028, 8, 18), mat(0xf3f8ff, {rough: 0.7}), false);
+  pCollar.rotation.x = Math.PI / 2;
+  pCollar.position.y = 1.465; playerBody.add(pCollar);
+  [-1, 1].forEach(function(side){
+    const string = mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.2, 6), mat(0xf7fbff, {rough: 0.8}), false);
+    string.position.set(side * 0.065, 1.31, 0.292);
+    string.rotation.x = -0.08;
+    playerBody.add(string);
+    const tip = mesh(new THREE.SphereGeometry(0.018, 8, 6), mat(0x1f5ea8, {rough: 0.6}), false);
+    tip.position.set(side * 0.065, 1.205, 0.302);
+    playerBody.add(tip);
+  });
+  const pPocket = mesh(new THREE.BoxGeometry(0.34, 0.11, 0.03), mat(0xe25f1e, {rough: 0.86}));
+  pPocket.position.set(0, 1.02, 0.292); playerBody.add(pPocket);
+  const pHead = makeHead(0xe6b98f, 0x241813, 'short', {beard: true});
+  pHead.position.y = 1.72; playerBody.add(pHead);
   const legPivots = [];
   [-1, 1].forEach(function(side){
     const pivot = new THREE.Group();
     pivot.position.set(side * 0.16, 0.76, 0);
-    const leg = mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.72, 12), mat(0x1b2c46, {rough: 0.9}));
-    leg.position.y = -0.36; pivot.add(leg);
-    const foot = mesh(new THREE.BoxGeometry(0.2, 0.1, 0.34), mat(0x142033, {rough: 0.9}));
+    const leg = mesh(new THREE.CylinderGeometry(0.115, 0.1, 0.7, 14), mat(0x1b2c46, {rough: 0.9}));
+    leg.position.y = -0.35; pivot.add(leg);
+    const cuff = mesh(new THREE.CylinderGeometry(0.105, 0.1, 0.07, 14), mat(0x142033, {rough: 0.9}), false);
+    cuff.position.y = -0.67; pivot.add(cuff);
+    const foot = mesh(new THREE.BoxGeometry(0.21, 0.1, 0.34), mat(0xf7fbff, {rough: 0.75}));
     foot.position.set(0, -0.7, 0.08); pivot.add(foot);
+    const sole = mesh(new THREE.BoxGeometry(0.22, 0.035, 0.35), mat(0x1f5ea8, {rough: 0.8}), false);
+    sole.position.set(0, -0.755, 0.08); pivot.add(sole);
     playerBody.add(pivot); legPivots.push(pivot);
   });
   const armPivots = [];
   [-1, 1].forEach(function(side){
     const pivot = new THREE.Group();
     pivot.position.set(side * 0.4, 1.4, 0);
-    const arm = mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.62, 12), mat(0xfa6e29, {rough: 0.85}));
-    arm.position.y = -0.31; pivot.add(arm);
-    const hand = mesh(new THREE.SphereGeometry(0.075, 10, 8), mat(0xe6b98f, {rough: 0.9}));
-    hand.position.y = -0.66; pivot.add(hand);
+    const shoulder = mesh(new THREE.SphereGeometry(0.12, 14, 12), hoodieMat);
+    pivot.add(shoulder);
+    const arm = mesh(new THREE.CylinderGeometry(0.09, 0.078, 0.54, 14), hoodieMat);
+    arm.position.y = -0.29; pivot.add(arm);
+    const cuff = mesh(new THREE.CylinderGeometry(0.082, 0.078, 0.055, 14), mat(0xf3f8ff, {rough: 0.7}), false);
+    cuff.position.y = -0.57; pivot.add(cuff);
+    const hand = mesh(new THREE.SphereGeometry(0.078, 12, 10), playerSkinMat, false);
+    hand.scale.set(1, 0.95, 1.08);
+    hand.position.y = -0.68; pivot.add(hand);
+    const thumb = mesh(new THREE.SphereGeometry(0.032, 8, 8), playerSkinMat, false);
+    thumb.position.set(side * -0.055, -0.65, 0.045); pivot.add(thumb);
     playerBody.add(pivot); armPivots.push(pivot);
   });
   player.position.set(0, 0, 4.2);
   player.rotation.y = 0;
-  player.traverse(function(o){ if(o.isMesh) o.castShadow = true; });
   scene.add(player);
 
   /* مؤشر الانتقال بالنقر */
