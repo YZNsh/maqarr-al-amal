@@ -567,34 +567,6 @@
     });
   });
 
-  const signTex = canvasTexture(1024, 280, function(ctx, w, h){
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = 'bold 150px "Geeza Pro", Tahoma, Arial';
-    ctx.fillText('مُنجد', w / 2 + 70, 112);
-    ctx.fillStyle = '#d6e8f7';
-    ctx.font = '42px "Geeza Pro", Tahoma, Arial';
-    ctx.fillText('مساحة عمل الفريق', w / 2 + 70, 220);
-    ctx.strokeStyle = '#fa6e29';
-    ctx.lineWidth = 28;
-    ctx.beginPath();
-    ctx.arc(150, 140, 84, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 13;
-    for(let i = 0; i < 4; i++){
-      const a = i * Math.PI / 2 + Math.PI / 4;
-      ctx.beginPath();
-      ctx.arc(150 + Math.cos(a) * 84, 140 + Math.sin(a) * 84, 15, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  });
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.05, 0.834), new THREE.MeshBasicMaterial({map: signTex, transparent: true, depthWrite: false}));
-  sign.position.set(0, 3.63, -5.94);
-  scene.add(sign);
-
   const BOARD_W = 3.35, BOARD_H = 2.41, BOARD_Y = 1.73;
   const TASK_BOARD_X = 2.675, NEWS_BOARD_X = -2.675, MONTH_BOARD_X = 0;
   const MONTH_W = 1.7;
@@ -1461,12 +1433,11 @@
   addDeskTimer('self', SELF_DESK.x + (SELF_DESK.x > 0 ? -1.35 : 1.35), SELF_DESK.z + 0.25, 0, true);
   refreshDeskPapers();
 
-  /* أهداف الضغط للوحتي الجدار والشعار */
+  /* أهداف الضغط للوحات الجدار */
   [
     {board:'tasks', x:TASK_BOARD_X, y:BOARD_Y, w:BOARD_W + 0.1, h:BOARD_H + 0.1},
     {board:'news', x:NEWS_BOARD_X, y:BOARD_Y, w:BOARD_W + 0.1, h:BOARD_H + 0.1},
-    {board:'month', x:MONTH_BOARD_X, y:BOARD_Y, w:MONTH_W + 0.18, h:BOARD_H + 0.1},
-    {board:'help', x:0, y:3.63, w:3.2, h:0.96}
+    {board:'month', x:MONTH_BOARD_X, y:BOARD_Y, w:MONTH_W + 0.18, h:BOARD_H + 0.1}
   ].forEach(function(def){
     const hit = new THREE.Mesh(
       new THREE.BoxGeometry(def.w, def.h, 0.24),

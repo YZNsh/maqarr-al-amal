@@ -72,7 +72,7 @@ const uiState = {
   editKind:null,
   editId:null,
   aView:'home',
-  mobileMetric:'tasks',
+  mobileMetric:null,
   workSelecting:false,
   workEnteredAt:null,
   workTaskId:null,
@@ -433,20 +433,14 @@ function renderA(){
 
   const tasksPopHtml = `<div class="v-a-tasks-pop"><div class="v-a-tasks-panel">${tasksPanelInner}</div></div>`;
   const appointmentsPopHtml = `<div class="v-a-tasks-pop flip"><div class="v-a-tasks-panel v-a-appts-pop">${apptsPanelInner}</div></div>`;
-  const mobilePanelHtml = `
+  const mobilePanelHtml = uiState.mobileMetric ? `
     <section class="v-a-mobile-panel" aria-label="تفاصيل ${uiState.mobileMetric === 'appts' ? 'المواعيد' : 'المهام'}">
       <div class="v-a-tasks-panel${uiState.mobileMetric === 'appts' ? ' v-a-appts-pop' : ''}">
         ${uiState.mobileMetric === 'appts' ? apptsPanelInner : tasksPanelInner}
       </div>
-    </section>`;
+    </section>` : '';
 
   const homeHtml = `
-      <header class="v-a-top">
-        <div class="v-a-tools">
-          <input class="v-a-search" type="search" placeholder="بحث…" aria-label="بحث">
-        </div>
-      </header>
-
       <section class="v-a-stats" aria-label="ملخص الأرقام">
         <div class="v-a-stat v-a-stat-tasks${uiState.mobileMetric === 'tasks' ? ' is-selected' : ''}" tabindex="0" data-metric="tasks" role="group" aria-label="المهام: ${ar(activeTasks().length)} مهام مفتوحة. مرّر المؤشر أو ركّز أو اضغط لعرض المهام الحالية والمستقبلية.">
           <i class="v-a-stat-caret" aria-hidden="true">▾</i>
@@ -1303,12 +1297,10 @@ document.getElementById('app').addEventListener('click', e => {
   if(card && !e.target.closest('.v-a-tasks-pop') && !e.target.closest('.v-a-mobile-panel')){
     if(window.matchMedia && window.matchMedia('(max-width: 640px)').matches){
       const metric = card.dataset.metric;
-      if(uiState.mobileMetric !== metric){
-        uiState.mobileMetric = metric;
-        render();
-        const nextCard = document.querySelector('.v-a-stat-tasks[data-metric="' + metric + '"]');
-        if(nextCard) nextCard.focus({preventScroll:true});
-      }
+      uiState.mobileMetric = uiState.mobileMetric === metric ? null : metric;
+      render();
+      const nextCard = document.querySelector('.v-a-stat-tasks[data-metric="' + metric + '"]');
+      if(nextCard) nextCard.focus({preventScroll:true});
       return;
     }
     const wasOpen = card.classList.contains('is-open');
