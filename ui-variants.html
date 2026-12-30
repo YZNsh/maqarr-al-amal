@@ -1,0 +1,1621 @@
+<!doctype html>
+<!-- ثلاثة بدائل لواجهة لوحة عمل منجد، تُبدَّل عبر ?variant=A|B|C؛ نموذج مؤقت ببيانات تجريبية. -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نموذج واجهة منصة عمل منجد — ثلاثة اتجاهات</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/munjid-system.css">
+</head>
+<body>
+<div class="proto-strip"><b>نموذج أولي للواجهة</b> — بيانات تجريبية، بلا حفظ وبلا اتصال بخادم <button type="button" class="proto-theme" id="themeToggle" aria-pressed="false" title="تبديل إلى الوضع الفاتح">الوضع الفاتح</button><a class="proto-theme" href="states.html" style="text-decoration:none">دليل الحالات</a></div>
+<main id="app"></main>
+
+<div class="proto-switch" role="group" aria-label="تبديل بدائل الواجهة">
+  <button type="button" class="sw-btn" id="prev" aria-label="البديل السابق" title="البديل السابق">←</button>
+  <div class="sw-label" id="variantLabel">A — مساحة عمل منجد</div>
+  <button type="button" class="sw-btn" id="next" aria-label="البديل التالي" title="البديل التالي">→</button>
+</div>
+<div id="editModalRoot"></div>
+
+<script>
+const projects = [
+  {id:'p1', short:'مدار', name:'تشخيص شركة مدار', desc:'تشخيص تأخر الموافقات وتداخل الصلاحيات', stage:'المشكلات والأدلة', owner:'أبرار', due:'٤ يناير', done:3, total:6, color:'#1f5ea8'},
+  {id:'p2', short:'منجد', name:'منصة عمل منجد', desc:'تخطيط واجهة إدارة المشاريع والمهام', stage:'نموذج الواجهة', owner:'يزن', due:'٣١ ديسمبر', done:2, total:5, color:'#d94812'},
+  {id:'p3', short:'مكتبة', name:'تجهيز مكتبة الأدوات', desc:'توثيق أدلة الأدوات وأمثلتها للفريق', stage:'المراجعة', owner:'حسن', due:'٨ يناير', done:4, total:5, color:'#0f766e'}
+];
+
+const tasks = [
+  {id:'t1', kind:'current', title:'مراجعة أسئلة نموذج التشخيص', project:'تشخيص شركة مدار', owner:'أبرار', due:'اليوم', endDate:'2027-01-02', time:'٩:٣٠ ص', priority:'عالية', done:false, overdue:false, tone:'var(--info)'},
+  {id:'t2', kind:'current', title:'اعتماد ألوان الهوية في النموذج', project:'منصة عمل منجد', owner:'يزن', due:'اليوم', endDate:'2026-12-31', time:'١١:٠٠ ص', priority:'عالية', done:false, overdue:false, tone:'var(--accent)'},
+  {id:'t3', kind:'current', title:'جمع ملاحظات الفريق على المحاور', project:'تشخيص شركة مدار', owner:'رزان', due:'أمس', endDate:'2026-12-28', time:'متأخرة', priority:'عالية', done:false, overdue:true, tone:'var(--info)'},
+  {id:'t4', kind:'future', title:'تحديث دليل التشخيص السريع', project:'تجهيز مكتبة الأدوات', owner:'حسن', due:'٢ يناير', time:'١:٠٠ م', priority:'متوسطة', done:false, overdue:false, tone:'var(--ok)', startDate:'2027-01-02'},
+  {id:'t5', kind:'future', title:'تجهيز مثال خريطة أصحاب المصلحة', project:'تجهيز مكتبة الأدوات', owner:'جمانة', due:'٦ يناير', time:'١٠:٠٠ ص', priority:'منخفضة', done:false, overdue:false, tone:'var(--ok)', startDate:'2027-01-06'},
+  {id:'t6', kind:'unscheduled', title:'إعداد مسودة تقرير التقدم الشهري', project:'منصة عمل منجد', owner:'رزان', due:'١٠ يناير', time:'—', priority:'متوسطة', done:false, overdue:false, tone:'var(--accent)'}
+];
+
+const decisions = [
+  {id:'d1', title:'اعتماد نموذج واجهة لوحة العمل', project:'منصة عمل منجد', owner:'يزن', due:'اليوم', tag:'اعتماد'},
+  {id:'d2', title:'مراجعة خطة جمع البيانات', project:'تشخيص شركة مدار', owner:'أبرار', due:'غدًا', tag:'مراجعة'},
+  {id:'d3', title:'اعتماد دليل التشخيص السريع', project:'تجهيز مكتبة الأدوات', owner:'حسن', due:'٤ يناير', tag:'اعتماد'}
+];
+
+const appointments = [
+  {id:'a1', title:'جلسة مراجعة نموذج لوحة العمل', owner:'يزن', date:'2027-01-03', time:'10:00', scheduled:true},
+  {id:'a2', title:'مقابلة فريق مدار حول الموافقات', owner:'أبرار', date:'2027-01-04', time:'13:30', scheduled:true},
+  {id:'a3', title:'ورشة توثيق أدلة مكتبة الأدوات', owner:'رزان', date:'2027-01-07', time:'11:00', scheduled:true},
+  {id:'a4', title:'عرض النموذج الأولي على الفريق', owner:'جمانة', scheduled:false},
+  {id:'a5', title:'مراجعة خطة جمع البيانات', owner:'حسن', scheduled:false},
+  {id:'a6', title:'جلسة اعتماد دليل التشخيص السريع', owner:'رزان', scheduled:false}
+];
+
+const notifications = [
+  {id:'n1', text:'رزان أكملت جمع ملاحظات الفريق على المحاور.', time:'قبل ١٠ دقائق', read:false},
+  {id:'n2', text:'اقترب موعد جلسة مراجعة نموذج لوحة العمل (الأحد ١٠:٠٠ ص).', time:'قبل ساعة', read:false},
+  {id:'n3', text:'أضاف حسن مثالًا جديدًا إلى مكتبة الأدوات.', time:'أمس', read:false}
+];
+
+const schedule = [
+  {id:'s1', day:'الأحد', time:'١٠:٠٠ ص', title:'جلسة مراجعة نموذج لوحة العمل', owner:'يزن', status:'مؤكد', kind:'ok'},
+  {id:'s2', day:'الاثنين', time:'١:٣٠ م', title:'مقابلة فريق مدار حول الموافقات', owner:'أبرار', status:'بانتظار التأكيد', kind:'warn'},
+  {id:'s3', day:'الخميس', time:'١١:٠٠ ص', title:'ورشة توثيق أدلة مكتبة الأدوات', owner:'رزان', status:'مؤكد', kind:'ok'},
+  {id:'s4', day:'الأحد', time:'٢:٠٠ م', title:'مراجعة خطة جمع البيانات', owner:'حسن', status:'ملغي', kind:'danger'}
+];
+
+const uiState = {
+  aAlertDismissed:false,
+  notifOpen:false,
+  filter:'all',
+  view:'board',
+  taskModalOpen:false,
+  taskAlert:'',
+  weekDay:'all',
+  scheduleLoading:false,
+  scheduleAlert:'',
+  editOpen:false,
+  editKind:null,
+  editId:null,
+  aView:'home',
+  mobileMetric:'tasks',
+  workSelecting:false,
+  workEnteredAt:null,
+  workTaskId:null,
+  workPomodoroEnd:null,
+  workExiting:false,
+  workExitStartedAt:null,
+  micOn:false,
+  lastSession:null,
+  requests:[
+    {id:'r1', from:'يزن', to:'أبرار', type:'مراجعة', text:'مراجعة مسودة النموذج قبل الاعتماد', file:'مسودة-النموذج.pdf', status:'pending'},
+    {id:'r2', from:'يزن', to:'رزان', type:'اعتماد', text:'اعتماد خطة الأسبوع', file:'', status:'pending'}
+  ],
+  announcements:[
+    {id:'n1', text:'اجتماع فريق منجد الأحد ١٠:٠٠ صباحًا', from:'يزن'}
+  ]
+};
+let modalLastFocus = null;
+let scheduleTimer = null;
+
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const ar = n => String(n).replace(/\d/g, d => AR_DIGITS[Number(d)]);
+const taskById = id => tasks.find(t => t.id === id);
+const activeTasks = () => tasks.filter(t => !t.done);
+const todayTasks = () => tasks.filter(t => !t.done && (t.due === 'اليوم' || t.overdue || t.createdToday));
+const overdueCount = () => tasks.filter(t => !t.done && t.overdue).length;
+const todayCount = () => tasks.filter(t => !t.done && t.due === 'اليوم').length;
+
+/* مهام الفريق في الاتجاه A: حالية ثم مستقبلية ثم غير مجدولة. */
+const isCurrentTask = t => t.kind ? t.kind === 'current' : (t.overdue || t.due === 'اليوم' || t.createdToday);
+const currentTeamTasks = () => tasks.filter(t => (t.kind || (t.overdue || t.due === 'اليوم' || t.createdToday ? 'current' : 'future')) === 'current');
+const futureTeamTasks = () => tasks.filter(t => (t.kind || (t.overdue || t.due === 'اليوم' || t.createdToday ? 'current' : 'future')) === 'future');
+const unscheduledTeamTasks = () => tasks.filter(t => t.kind === 'unscheduled');
+
+/* تاريخ تجريبي ثابت لحساب الوقت المتبقي حتى بدء المهمة أو انتهائها. */
+const DEMO_TODAY = '2026-12-30';
+const DAY_MS = 24 * 60 * 60 * 1000;
+function daysFromToday(dateStr){
+  if(!dateStr) return null;
+  const target = Date.parse(dateStr + 'T00:00:00Z');
+  const today = Date.parse(DEMO_TODAY + 'T00:00:00Z');
+  if(Number.isNaN(target)) return null;
+  return Math.round((target - today) / DAY_MS);
+}
+function durationText(n){
+  if(n === 1) return 'يوم واحد';
+  if(n === 2) return 'يومان';
+  if(n === 7) return 'أسبوع';
+  if(n === 14) return 'أسبوعان';
+  if(n > 10) return ar(n) + ' يومًا';
+  return ar(n) + ' أيام';
+}
+function overdueText(n){
+  if(n === 1) return 'متأخرة بيوم';
+  if(n === 2) return 'متأخرة بيومين';
+  if(n === 7) return 'متأخرة بأسبوع';
+  return 'متأخرة بـ ' + durationText(n);
+}
+function startNote(task){
+  const days = daysFromToday(task.startDate);
+  if(days === null) return null;
+  if(days > 0) return {text:'باقي ' + durationText(days) + ' وتبدأ المهمة', cls:''};
+  if(days === 0) return {text:'تبدأ خلال اليوم', cls:'unscheduled'};
+  return {text:'تأخر موعد بدئها', cls:'late'};
+}
+function endNote(task){
+  const days = daysFromToday(task.endDate);
+  if(days === null) return null;
+  if(days > 0) return {text:'باقي ' + durationText(days) + ' وتنتهي المهمة', cls:''};
+  if(days === 0) return {text:'باقي أقل من يوم وتنتهي المهمة', cls:''};
+  return {text:overdueText(-days), cls:'late'};
+}
+const AR_WEEKDAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function formatDateAr(iso){
+  if(!iso) return '';
+  const parts = String(iso).split('-').map(Number);
+  if(parts.length !== 3 || parts.some(Number.isNaN)) return iso;
+  const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  return AR_WEEKDAYS[d.getUTCDay()] + ' ' + ar(parts[2]) + ' ' + (AR_MONTHS[parts[1] - 1] || '') + ' ' + ar(parts[0]);
+}
+function formatTimeAr(t){
+  if(!t) return '';
+  const parts = String(t).split(':').map(Number);
+  if(parts.length < 2 || parts.some(Number.isNaN)) return t;
+  const h24 = parts[0], m = parts[1];
+  const suffix = h24 >= 12 ? 'م' : 'ص';
+  const h12 = h24 % 12 || 12;
+  return ar(h12) + ':' + ar(String(m).padStart(2,'0')) + ' ' + suffix;
+}
+function apptWhenText(a){
+  if(!a.scheduled || !a.date) return '';
+  return formatDateAr(a.date) + (a.time ? ' · ' + formatTimeAr(a.time) : '');
+}
+function padAr2(n){ return (n < 10 ? '٠' : '') + ar(n); }
+function formatClock(ms){
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return padAr2(h) + ':' + padAr2(m) + ':' + padAr2(s);
+}
+function escapeHtml(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+const ownerInitial = name => Array.from(String(name).trim())[0] || '؟';
+function ownerChip(name, project){
+  return '<span class="v-a-owner"><span class="v-a-owner-avatar" aria-hidden="true">' + escapeHtml(ownerInitial(name)) + '</span>' +
+    '<span class="v-a-owner-name">' + escapeHtml(name) + '</span>' +
+    (project ? '<span class="v-a-owner-sep" aria-hidden="true">·</span><span class="v-a-owner-project">' + escapeHtml(project) + '</span>' : '') +
+    '</span>';
+}
+
+const icons = {
+  home: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>',
+  folder: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  check: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  doc: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>',
+  door: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4a1 1 0 0 1 1-1h9v18"/><path d="M14 21h5V8l-5-2"/><circle cx="11" cy="12" r=".7" fill="currentColor"/></svg>'
+};
+
+function progressBar(done, total, cls){
+  const pct = Math.round((done / total) * 100);
+  return '<div class="' + cls + '" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="نسبة الإنجاز"><i style="width:' + pct + '%"></i></div>';
+}
+
+function taskCheck(t){
+  return '<button type="button" class="task-check' + (t.done ? ' done' : '') + '" data-task="' + t.id + '" aria-label="' + (t.done ? 'إعادة المهمة إلى غير مكتملة' : 'تعليم المهمة كمكتملة') + '" aria-pressed="' + (t.done ? 'true' : 'false') + '">' + (t.done ? '✓' : '') + '</button>';
+}
+
+function notifPanelHtml(){
+  const unread = notifications.filter(n => !n.read);
+  return `<div class="v-a-notif-panel" role="menu" aria-label="الإشعارات">
+    <div class="v-a-notif-head"><b>الإشعارات</b>${unread.length ? '<button type="button" class="v-a-link" data-notif-readall>تحديد الكل كمقروء</button>' : ''}</div>
+    ${unread.length ? unread.map(n => `<button type="button" class="v-a-notif-item" role="menuitem" data-notif="${n.id}"><span class="v-a-notif-dot" aria-hidden="true"></span><span class="v-a-notif-text"><span>${n.text}</span><small>${n.time}</small></span><span class="v-a-notif-new">جديد</span></button>`).join('') : `<div class="ui-empty v-a-notif-empty"><span class="ui-empty-icon" aria-hidden="true">✓</span><strong>لا توجد إشعارات جديدة</strong><p>عرضنا كل شيء، وسنخبرك عند وصول جديد.</p></div>`}
+  </div>`;
+}
+function updateNotifUI(){
+  const pop = document.getElementById('notifPop');
+  const btn = document.getElementById('notifBtn');
+  const badge = document.getElementById('notifBadge');
+  if(!pop || !btn) return;
+  const unread = notifications.filter(n => !n.read).length;
+  pop.innerHTML = notifPanelHtml();
+  pop.hidden = !uiState.notifOpen;
+  btn.setAttribute('aria-expanded', uiState.notifOpen ? 'true' : 'false');
+  btn.setAttribute('aria-label', 'الإشعارات' + (unread ? ': ' + ar(unread) + ' غير مقروءة' : ''));
+  if(badge){ badge.hidden = unread === 0; badge.textContent = ar(unread); }
+}
+
+/* ---------- Variant A ---------- */
+function renderWorkplace(){
+  const entered = !!uiState.workEnteredAt;
+  const activeTask = uiState.workTaskId ? taskById(uiState.workTaskId) : null;
+  const workTasks = currentTeamTasks().filter(t => !t.done);
+  const team = ['أبرار', 'رزان', 'جمانة', 'حسن'];
+  const requests = uiState.requests || [];
+  const anns = uiState.announcements || [];
+  const last = uiState.lastSession;
+
+  if(!entered){
+    if(uiState.workSelecting){
+      const options = workTasks.length ? workTasks.map(t => `
+        <button type="button" class="v-a-work-task" data-work-pick="${t.id}">
+          <span>${escapeHtml(t.title)}</span>
+          ${ownerChip(t.owner)}
+        </button>`).join('') : '<p class="v-a-work-empty">لا توجد مهام حالية.</p>';
+      return `
+      <div class="v-a-workplace">
+        <div class="v-a-work-head">
+          <div><h2>اختر مهمة للتركيز عليها</h2><span class="v-a-work-status">مقر عمل منجد</span></div>
+        </div>
+        <div class="v-a-work-card">
+          <div class="v-a-work-card-head"><h3>المهام الحالية</h3><button type="button" class="v-a-add-btn" data-new-work-task>+ مهمة جديدة</button></div>
+          <div class="v-a-work-tasks">${options}</div>
+          <div class="ui-modal-actions"><button type="button" class="ui-btn secondary" data-work-select-cancel>رجوع</button></div>
+        </div>
+      </div>`;
+    }
+    return `
+    <div class="v-a-workplace">
+      <div class="v-a-work-door">
+        <span class="v-a-door-icon" aria-hidden="true">${icons.door}</span>
+        <h2>مقر عمل منجد</h2>
+        <p>اختر مهمة وابدأ جلسة عمل.</p>
+        <button type="button" class="ui-btn" data-work-enter>دخول مقر العمل</button>
+      </div>
+      ${last ? `<div class="v-a-last-session"><span>آخر جلسة</span><strong>${escapeHtml(last.taskTitle)}</strong><small>${formatClock(last.duration)}${last.note ? ' · ' + escapeHtml(last.note) : ''}</small></div>` : ''}
+    </div>`;
+  }
+
+  if(uiState.workExiting){
+    return `
+    <div class="v-a-workplace">
+      <div class="v-a-work-head">
+        <div><h2>الخروج من مقر العمل</h2>${activeTask ? `<span class="v-a-work-status">${escapeHtml(activeTask.title)}</span>` : ''}</div>
+      </div>
+      <form id="workExitForm" class="v-a-work-card">
+        <div class="ui-field">
+          <label class="ui-label" for="workExitNote">ماذا أنجزت في هذه الجلسة؟</label>
+          <textarea class="ui-textarea" id="workExitNote" rows="3" placeholder="اكتب ما عملت عليه…"></textarea>
+        </div>
+        <div class="ui-modal-actions">
+          <button type="submit" class="ui-btn">تسجيل الخروج</button>
+          <button type="button" class="ui-btn secondary" data-work-exit-cancel>رجوع</button>
+        </div>
+      </form>
+    </div>`;
+  }
+
+  const requestHtml = r => `
+    <div class="v-a-desk-msg ${r.status === 'pending' ? 'delivery' : ''}">
+      <span class="v-a-desk-msg-kind">طلب ${escapeHtml(r.type)} · ${r.status === 'pending' ? 'بانتظار المراجعة' : 'تمت المراجعة'}</span>
+      <p>${escapeHtml(r.text)}</p>
+      ${r.file ? `<span class="v-a-request-file">مرفق: ${escapeHtml(r.file)}</span>` : ''}
+      <small>من ${escapeHtml(r.from || 'يزن')}</small>
+      ${r.status === 'pending' ? `<button type="button" class="v-a-edit-btn" data-review-request="${r.id}">تسجيل المراجعة</button>` : ''}
+    </div>`;
+
+  const teamDesksHtml = team.map(function(name){
+    const myTasks = workTasks.filter(t => t.owner === name);
+    const mine = requests.filter(r => r.to === name);
+    return `
+    <div class="v-a-team-desk">
+      <div class="v-a-team-head">
+        <span class="v-a-owner-avatar" aria-hidden="true">${escapeHtml(ownerInitial(name))}</span>
+        <strong>${escapeHtml(name)}</strong>
+        <span class="v-a-online">متصل</span>
+      </div>
+      <div class="v-a-desk-counts">
+        <span class="v-a-count">المهام ${ar(myTasks.length)}</span>
+        <span class="v-a-count ${mine.some(r => r.status === 'pending') ? 'warn' : ''}">الطلبات ${ar(mine.length)}</span>
+      </div>
+      ${mine.length ? mine.map(requestHtml).join('') : '<span class="v-a-desk-empty">لا توجد طلبات.</span>'}
+      <button type="button" class="v-a-add-btn" data-new-request="${name}">+ طلب جديد</button>
+    </div>`;
+  }).join('');
+
+  const boardHtml = anns.length ? anns.map(a => `<div class="v-a-announce"><p>${escapeHtml(a.text)}</p><small>من ${escapeHtml(a.from || 'يزن')}</small></div>`).join('') : '<span class="v-a-desk-empty">لا توجد إعلانات بعد.</span>';
+
+  const tasksHtml = workTasks.length ? workTasks.map(t => `
+    <button type="button" class="v-a-work-task${t.id === uiState.workTaskId ? ' on' : ''}" data-work-task="${t.id}">
+      <span>${escapeHtml(t.title)}</span>
+      ${ownerChip(t.owner)}
+    </button>`).join('') : '<p class="v-a-work-empty">لا توجد مهام حالية.</p>';
+
+  const pomoActive = !!uiState.workPomodoroEnd;
+  return `
+  <div class="v-a-workplace">
+    <div class="v-a-work-head">
+      <div>
+        <h2>مقر عمل منجد</h2>
+        <span class="v-a-work-status">أنت داخل مقر العمل</span>
+      </div>
+      <div class="v-a-work-actions">
+        <button type="button" class="ui-btn secondary" data-mic-toggle>${uiState.micOn ? 'إغلاق المايك' : 'فتح المايك'}</button>
+        <a class="ui-btn secondary" href="office-3d.html" target="_blank" rel="noopener">محاكي مقر العمل</a>
+      </div>
+      <div class="v-a-clocks">
+        <div class="v-a-clock"><span>الوقت في المكتب</span><b id="workElapsed">${formatClock(Date.now() - uiState.workEnteredAt)}</b></div>
+        ${pomoActive ? `<div class="v-a-clock pomo"><span>بومودورو</span><b id="workPomodoro">${formatClock(uiState.workPomodoroEnd - Date.now())}</b></div>` : ''}
+      </div>
+    </div>
+
+    <div class="v-a-work-grid">
+      <section class="v-a-work-card v-a-desk-card">
+        <div class="v-a-work-card-head"><h3>المكتب</h3><span class="v-a-count">${activeTask ? 'قيد العمل' : 'بانتظار مهمة'}</span></div>
+        ${activeTask ? `<div class="v-a-desk-task"><strong>${escapeHtml(activeTask.title)}</strong>${ownerChip(activeTask.owner)}</div>` : '<p class="v-a-work-empty">اختر مهمة من القائمة أو أنشئ مهمة جديدة.</p>'}
+        <div class="ui-modal-actions">
+          <button type="button" class="ui-btn secondary" data-pomo-toggle>${pomoActive ? 'إيقاف البومودورو' : 'بومودورو ٢٥ دقيقة'}</button>
+          <button type="button" class="ui-btn danger" data-work-exit>الخروج من مقر العمل</button>
+        </div>
+      </section>
+
+      <section class="v-a-work-card">
+        <div class="v-a-work-card-head"><h3>المهام الحالية</h3><button type="button" class="v-a-add-btn" data-add-task>+ مهمة جديدة</button></div>
+        <div class="v-a-work-tasks">${tasksHtml}</div>
+      </section>
+
+      <section class="v-a-work-card">
+        <div class="v-a-work-card-head"><h3>مكاتب الفريق</h3>${uiState.micOn ? '<span class="v-a-mic-on">المايك مفتوح (محاكاة)</span>' : ''}</div>
+        <div class="v-a-team-desks">${teamDesksHtml}</div>
+      </section>
+
+      <section class="v-a-work-card">
+        <div class="v-a-work-card-head"><h3>لوحة الإعلان</h3></div>
+        <div class="v-a-board-list">${boardHtml}</div>
+        <form id="announceForm" class="v-a-composer">
+          <input class="ui-input" id="announceText" type="text" placeholder="اكتب إعلانًا للفريق…">
+          <button type="submit" class="ui-btn secondary">نشر على لوحة الإعلان</button>
+        </form>
+      </section>
+    </div>
+  </div>`;
+}
+
+function renderA(){
+  const activeView = uiState.aView === 'workplace' ? 'workplace' : 'home';
+  const nav = [
+    ['home', 'الرئيسية', icons.home],
+    ['workplace', 'مقر العمل', icons.door]
+  ].map(([key, label, ic]) => '<a href="#" class="' + (key === activeView ? 'on' : '') + '" data-a-nav="' + key + '" aria-current="' + (key === activeView ? 'page' : 'false') + '">' + ic + '<span>' + label + '</span></a>').join('');
+
+  const current = currentTeamTasks();
+  const future = futureTeamTasks();
+  const unscheduled = unscheduledTeamTasks();
+  const openCurrent = current.filter(t => !t.done).length;
+  const openFuture = future.filter(t => !t.done).length;
+  const openUnscheduled = unscheduled.filter(t => !t.done).length;
+
+  const popTaskRow = (t, kind) => {
+    const note = kind === 'current' ? endNote(t) : kind === 'future' ? startNote(t) : null;
+    return `
+    <div class="v-a-pop-task ${t.done ? 'is-done' : ''}">
+      <div class="v-a-pop-task-body">
+        <div class="v-a-pop-task-main">${taskCheck(t)}<span class="v-a-pop-task-title task-title">${escapeHtml(t.title)}</span></div>
+        ${ownerChip(t.owner)}
+      </div>
+      <div class="v-a-task-side">
+        ${note ? `<div class="v-a-task-time">${note.text}</div>` : ''}
+        <button type="button" class="v-a-edit-btn" data-edit-task="${t.id}">تعديل</button>
+      </div>
+    </div>`;
+  };
+
+  const scheduledAppts = appointments.filter(a => a.scheduled);
+  const unscheduledAppts = appointments.filter(a => !a.scheduled);
+  const apptPopRow = a => `
+    <div class="v-a-pop-task">
+      <div class="v-a-pop-task-body">
+        <div class="v-a-pop-task-main"><span class="v-a-pop-task-title">${escapeHtml(a.title)}</span></div>
+        ${ownerChip(a.owner)}
+        ${a.scheduled ? `<div class="v-a-pop-when">${apptWhenText(a)}</div>` : ''}
+      </div>
+      <div class="v-a-task-side">
+        <button type="button" class="v-a-edit-btn" data-edit-appt="${a.id}">تعديل</button>
+      </div>
+    </div>`;
+
+  const tasksPanelInner = `
+    <div class="v-a-pop-head"><b>المهام</b><small>${ar(activeTasks().length)} مفتوحة</small></div>
+    <div class="v-a-pop-group">المهام الحالية</div>
+    ${current.length ? current.map(t => popTaskRow(t, 'current')).join('') : '<div class="v-a-pop-empty">لا توجد مهام حالية.</div>'}
+    <div class="v-a-pop-group future">المهام المستقبلية</div>
+    ${future.length ? future.map(t => popTaskRow(t, 'future')).join('') : '<div class="v-a-pop-empty">لا توجد مهام مستقبلية.</div>'}
+    <div class="v-a-pop-group unscheduled">المهام غير المجدولة</div>
+    ${unscheduled.length ? unscheduled.map(t => popTaskRow(t, 'unscheduled')).join('') : '<div class="v-a-pop-empty">لا توجد مهام غير مجدولة.</div>'}
+    <div class="v-a-pop-foot"><button type="button" class="v-a-add-btn" data-add-task>+ إضافة مهمة</button></div>`;
+
+  const apptsPanelInner = `
+    <div class="v-a-pop-head"><b>المواعيد</b><small>${ar(appointments.length)}</small></div>
+    <div class="v-a-pop-group">المواعيد المجدولة</div>
+    ${scheduledAppts.length ? scheduledAppts.map(apptPopRow).join('') : '<div class="v-a-pop-empty">لا توجد مواعيد مجدولة.</div>'}
+    <div class="v-a-pop-group future">بانتظار الجدولة</div>
+    ${unscheduledAppts.length ? unscheduledAppts.map(apptPopRow).join('') : '<div class="v-a-pop-empty">لا توجد مواعيد بانتظار الجدولة.</div>'}
+    <div class="v-a-pop-foot"><button type="button" class="v-a-add-btn" data-add-appt>+ إضافة موعد</button></div>`;
+
+  const tasksPopHtml = `<div class="v-a-tasks-pop"><div class="v-a-tasks-panel">${tasksPanelInner}</div></div>`;
+  const appointmentsPopHtml = `<div class="v-a-tasks-pop flip"><div class="v-a-tasks-panel v-a-appts-pop">${apptsPanelInner}</div></div>`;
+  const mobilePanelHtml = `
+    <section class="v-a-mobile-panel" aria-label="تفاصيل ${uiState.mobileMetric === 'appts' ? 'المواعيد' : 'المهام'}">
+      <div class="v-a-tasks-panel${uiState.mobileMetric === 'appts' ? ' v-a-appts-pop' : ''}">
+        ${uiState.mobileMetric === 'appts' ? apptsPanelInner : tasksPanelInner}
+      </div>
+    </section>`;
+
+  const homeHtml = `
+      <header class="v-a-top">
+        <div class="v-a-tools">
+          <input class="v-a-search" type="search" placeholder="بحث…" aria-label="بحث">
+        </div>
+      </header>
+
+      <section class="v-a-stats" aria-label="ملخص الأرقام">
+        <div class="v-a-stat v-a-stat-tasks${uiState.mobileMetric === 'tasks' ? ' is-selected' : ''}" tabindex="0" data-metric="tasks" role="group" aria-label="المهام: ${ar(activeTasks().length)} مهام مفتوحة. مرّر المؤشر أو ركّز أو اضغط لعرض المهام الحالية والمستقبلية.">
+          <i class="v-a-stat-caret" aria-hidden="true">▾</i>
+          <b>${ar(activeTasks().length)}</b><span>المهام</span>
+          <small class="v-a-stat-sub">${ar(openCurrent)} حالية · ${ar(openFuture)} مستقبلية · ${ar(openUnscheduled)} غير مجدولة</small>
+          ${tasksPopHtml}
+        </div>
+        <span class="v-a-stats-divider" aria-hidden="true"></span>
+        <div class="v-a-stat v-a-stat-tasks${uiState.mobileMetric === 'appts' ? ' is-selected' : ''}" tabindex="0" data-metric="appts" role="group" aria-label="المواعيد: ${ar(appointments.length)}، مجدولة ${ar(scheduledAppts.length)} وبانتظار الجدولة ${ar(unscheduledAppts.length)}. مرّر المؤشر أو ركّز أو اضغط لعرضها.">
+          <i class="v-a-stat-caret" aria-hidden="true">▾</i>
+          <b>${ar(appointments.length)}</b><span>المواعيد</span>
+          <small class="v-a-stat-sub">مجدولة ${ar(scheduledAppts.length)} · بانتظار الجدولة ${ar(unscheduledAppts.length)}</small>
+          ${appointmentsPopHtml}
+        </div>
+      </section>
+      ${mobilePanelHtml}`;
+
+  return `
+  <div class="v-a">
+    <aside class="v-a-side" aria-label="التنقل الرئيسي">
+      <img class="v-a-brand" src="assets/brand.png?v=2" alt="شعار منجد">
+      <div>
+        <div class="v-a-side-label">مساحة عمل منجد</div>
+        <nav class="v-a-nav">${nav}</nav>
+      </div>
+      <div class="v-a-side-foot">
+        <div class="v-a-user"><span class="v-a-avatar">يز</span><span>يزن</span></div>
+        فريق منجد · نسخة تجريبية
+      </div>
+    </aside>
+    <div class="v-a-main">
+      ${activeView === 'workplace' ? renderWorkplace() : homeHtml}
+    </div>
+  </div>`;
+}
+
+/* ---------- Variant B ---------- */
+function renderB(){
+  const filter = uiState.filter;
+  let todayList = tasks.filter(t => t.due === 'اليوم' || t.overdue || t.createdToday);
+  if(filter === 'mine') todayList = todayList.filter(t => t.owner === 'يزن');
+  else if(filter === 'week') todayList = tasks.filter(t => !t.done);
+  else if(filter === 'decisions') todayList = [];
+
+  const priorityClass = p => p === 'عالية' ? 'danger' : p === 'متوسطة' ? 'info' : 'ok';
+  const statusPill = t => t.done ? '<span class="ui-pill ok">مكتملة</span>' : t.overdue ? '<span class="ui-pill danger">متأخرة</span>' : '<span class="ui-pill info">مفتوحة</span>';
+
+  const tasksHtml = todayList.map(t => `
+    <article class="v-b-card ${t.overdue ? 'urgent' : ''} ${t.done ? 'is-done' : ''}">
+      <div class="v-b-task-top">
+        ${taskCheck(t)}
+        <div class="v-b-task-title task-title">${t.title}</div>
+      </div>
+      <div class="v-b-task-meta">
+        <span class="v-b-pill ${t.priority === 'عالية' ? 'high' : t.priority === 'متوسطة' ? 'mid' : 'low'}">${t.priority}</span>
+        <span>${t.project}</span>
+        <span>${t.owner}</span>
+        <span class="v-b-due${t.overdue ? ' overdue' : ''}">${t.due === 'أمس' ? 'متأخرة · أمس' : t.due}</span>
+      </div>
+    </article>`).join('');
+
+  const emptyHtml = `
+    <div class="ui-empty v-b-empty">
+      <span class="ui-empty-icon" aria-hidden="true">✓</span>
+      <strong>لا توجد مهام مطابقة</strong>
+      <p>${filter === 'decisions' ? 'لا توجد مهام في هذا المرشّح؛ القرارات بانتظارك ظاهرة في العمود المقابل.' : 'جرّب مرشّحًا آخر أو اعرض كل المهام.'}</p>
+      <button type="button" class="ui-btn secondary" data-reset-filter>عرض كل المهام</button>
+    </div>`;
+
+  const tableHtml = todayList.length ? `
+    <div class="ui-table-wrap v-b-table-wrap">
+      <table class="ui-table v-b-table">
+        <caption class="sr-only">مهام الفريق حسب المرشّح الحالي</caption>
+        <thead><tr><th scope="col">المهمة</th><th scope="col">المشروع</th><th scope="col">المسؤول</th><th scope="col">الاستحقاق</th><th scope="col">الأولوية</th><th scope="col">الحالة</th></tr></thead>
+        <tbody>
+          ${todayList.map(t => `<tr>
+            <td class="wrap"><div class="v-b-task-top">${taskCheck(t)}<span class="task-title">${t.title}</span></div></td>
+            <td>${t.project}</td>
+            <td>${t.owner}</td>
+            <td>${t.due === 'أمس' ? 'متأخرة · أمس' : t.due}</td>
+            <td><span class="ui-pill ${priorityClass(t.priority)}">${t.priority}</span></td>
+            <td>${statusPill(t)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>` : emptyHtml;
+
+  const projectsHtml = projects.map(p => `
+    <article class="v-b-card">
+      <div class="v-b-proj-head">
+        <h3>${p.name}</h3>
+        <span class="v-b-proj-initial">${p.short}</span>
+      </div>
+      <div class="v-b-proj-desc">${p.desc}</div>
+      ${progressBar(p.done, p.total, 'v-b-bar')}
+      <div class="v-b-proj-foot"><span>${ar(p.done)} من ${ar(p.total)} · ${p.stage}</span><span>${p.owner} · ${p.due}</span></div>
+    </article>`).join('');
+
+  const decisionsHtml = decisions.map(d => `
+    <article class="v-b-card">
+      <span class="v-b-dec-tag">${d.tag}</span>
+      <div class="v-b-dec-title">${d.title}</div>
+      <div class="v-b-dec-foot"><span>${d.project} · ${d.owner} · ${d.due}</span><button type="button" class="v-b-open">راجع</button></div>
+    </article>`).join('');
+
+  const chips = [['all','الكل'],['mine','مهامي'],['decisions','بانتظار قراري'],['week','هذا الأسبوع']]
+    .map(([key, label]) => `<button type="button" class="v-b-chip${filter === key ? ' on' : ''}" data-filter="${key}" aria-pressed="${filter === key ? 'true' : 'false'}">${label}</button>`).join('');
+
+  const taskAlert = uiState.taskAlert ? `
+    <div class="ui-alert success v-b-alert" role="status" id="bAlert">
+      <span class="ui-alert-icon" aria-hidden="true">✓</span>
+      <div class="ui-alert-body"><strong>تمت الإضافة:</strong> ${uiState.taskAlert}</div>
+      <button type="button" class="ui-alert-close" data-dismiss-b-alert aria-label="إغلاق التنبيه">×</button>
+    </div>` : '';
+
+  return `
+  <div class="v-b">
+    <header class="v-b-top">
+      <img class="v-b-brand" src="assets/brand.png?v=2" alt="شعار منجد">
+      <nav class="v-b-nav" aria-label="التنقل الرئيسي">
+        <a href="#" class="on" aria-current="page">لوحة الفريق</a>
+        <a href="#">المشاريع</a>
+        <a href="#">المهام</a>
+        <a href="#">القرارات</a>
+      </nav>
+      <div class="v-b-who"><span>يزن</span><span class="v-b-avatar">يز</span></div>
+    </header>
+
+    <div class="v-b-body">
+      <div class="v-b-head">
+        <div>
+          <h1>لوحة الفريق</h1>
+          <p>${ar(projects.length)} مشاريع نشطة · ${ar(activeTasks().length)} مهام مفتوحة · ${ar(decisions.length)} قرارات بانتظارك</p>
+        </div>
+        <button type="button" class="v-b-new" data-new-task>+ مهمة جديدة</button>
+      </div>
+
+      ${taskAlert}
+
+      <div class="v-b-toolbar" role="group" aria-label="تصفية اللوحة">
+        ${chips}
+        <div class="v-b-view" role="group" aria-label="طريقة العرض">
+          <button type="button" class="v-b-view-btn" data-view="board" aria-pressed="${uiState.view === 'board' ? 'true' : 'false'}">لوحة</button>
+          <button type="button" class="v-b-view-btn" data-view="table" aria-pressed="${uiState.view === 'table' ? 'true' : 'false'}">جدول</button>
+        </div>
+      </div>
+
+      ${uiState.view === 'table' ? tableHtml : `
+      <div class="v-b-board">
+        <section class="v-b-col" aria-label="مهام اليوم">
+          <div class="v-b-col-head"><span class="v-b-dot orange"></span><h2>اليوم</h2><span class="v-b-count">${ar(todayList.length)}</span></div>
+          ${tasksHtml || emptyHtml}
+        </section>
+
+        <section class="v-b-col" aria-label="المشاريع قيد التنفيذ">
+          <div class="v-b-col-head"><span class="v-b-dot"></span><h2>المشاريع قيد التنفيذ</h2><span class="v-b-count">${ar(projects.length)}</span></div>
+          ${projectsHtml}
+        </section>
+
+        <section class="v-b-col" aria-label="بانتظار قرار">
+          <div class="v-b-col-head"><span class="v-b-dot teal"></span><h2>بانتظار قرار</h2><span class="v-b-count">${ar(decisions.length)}</span></div>
+          ${decisionsHtml}
+        </section>
+      </div>`}
+    </div>
+
+    <div class="ui-modal-backdrop" id="taskModal" ${uiState.taskModalOpen ? '' : 'hidden'}>
+      <div class="ui-modal v-b-modal" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle" aria-describedby="taskModalDesc">
+        <div class="ui-modal-head">
+          <div>
+            <h2 id="taskModalTitle">مهمة جديدة</h2>
+            <p id="taskModalDesc">أضف مهمة إلى لوحة الفريق. الحقول المطلوبة معلّمة بنجمة.</p>
+          </div>
+          <button type="button" class="ui-icon-btn" data-close-task-modal aria-label="إغلاق النافذة">×</button>
+        </div>
+        <form id="taskForm" novalidate>
+          <div class="ui-field">
+            <label class="ui-label" for="taskTitle">عنوان المهمة <span class="req" aria-hidden="true">*</span></label>
+            <input class="ui-input" id="taskTitle" name="title" type="text" required autocomplete="off" aria-describedby="taskTitleHelp taskTitleError">
+            <div class="ui-help" id="taskTitleHelp">اكتب عنوانًا قصيرًا وواضحًا، مثل «مراجعة خطة الأسبوع».</div>
+            <div class="ui-error" id="taskTitleError" role="alert" hidden></div>
+          </div>
+          <div class="v-b-form-grid" style="margin-top:10px">
+            <div class="ui-field">
+              <label class="ui-label" for="taskProject">المشروع</label>
+              <span class="ui-select-wrap"><select class="ui-select" id="taskProject">${projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}<option value="archived" disabled>مشروع مؤرشف (غير متاح)</option></select></span>
+            </div>
+            <div class="ui-field">
+              <label class="ui-label" for="taskOwner">المسؤول</label>
+              <span class="ui-select-wrap"><select class="ui-select" id="taskOwner">${['يزن','أبرار','رزان','جمانة','حسن'].map(n => `<option${n === 'يزن' ? ' selected' : ''}>${n}</option>`).join('')}</select></span>
+            </div>
+            <div class="ui-field">
+              <label class="ui-label" for="taskPriority">الأولوية</label>
+              <span class="ui-select-wrap"><select class="ui-select" id="taskPriority"><option>عالية</option><option selected>متوسطة</option><option>منخفضة</option></select></span>
+            </div>
+            <div class="ui-field">
+              <label class="ui-label" for="taskDue">الاستحقاق</label>
+              <span class="ui-select-wrap"><select class="ui-select" id="taskDue"><option selected>اليوم</option><option>غدًا</option><option>هذا الأسبوع</option></select></span>
+            </div>
+          </div>
+          <div class="ui-modal-actions">
+            <button type="submit" class="ui-btn" id="taskSubmit">إضافة المهمة</button>
+            <button type="button" class="ui-btn secondary" data-close-task-modal>إلغاء</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- Variant C ---------- */
+function renderC(){
+  const overdue = tasks.filter(t => t.overdue);
+  const today = tasks.filter(t => !t.overdue && t.due === 'اليوم');
+  const later = tasks.filter(t => !t.overdue && t.due !== 'اليوم');
+
+  const item = t => `
+    <li class="v-c-item ${t.overdue ? 'overdue' : ''} ${t.done ? 'is-done' : ''}">
+      <span class="v-c-time">${t.time}</span>
+      <span class="v-c-dot" style="background:${t.tone}"></span>
+      <div>
+        <div class="v-c-item-title task-title">${t.title}</div>
+        <div class="v-c-item-sub">${t.project} · ${t.owner} · ${t.priority}</div>
+      </div>
+      ${taskCheck(t)}
+    </li>`;
+
+  const group = (title, list, overdueClass = '') => list.length ? `
+    <section class="v-c-group">
+      <div class="v-c-group-title ${overdueClass}"><span>${title}</span><span class="v-c-rule"></span></div>
+      <ul class="v-c-list">${list.map(item).join('')}</ul>
+    </section>` : '';
+
+  const projectsHtml = projects.map(p => `
+    <div class="v-c-proj">
+      <div class="v-c-proj-top"><h3>${p.name}</h3><strong>${ar(p.done)} من ${ar(p.total)}</strong></div>
+      <span class="v-c-proj-step">${p.stage} · ${p.owner}</span>
+      ${progressBar(p.done, p.total, 'v-b-bar')}
+    </div>`).join('');
+
+  const decisionsHtml = decisions.map((d, i) => `
+    <div class="v-c-ask">
+      <span class="v-c-ask-num">${ar(i + 1)}</span>
+      <div><strong>${d.title}</strong><small>${d.project} · ${d.owner} · ${d.due}</small></div>
+    </div>`).join('');
+
+  const days = ['all','الأحد','الاثنين','الثلاثاء','الخميس'];
+  const filteredSchedule = schedule.filter(s => uiState.weekDay === 'all' || s.day === uiState.weekDay);
+  const skeletonRows = [70, 52, 180, 64, 78].map(w => `<td><span class="ui-skeleton" style="width:${w}px"></span></td>`).join('');
+  const scheduleHtml = uiState.scheduleLoading ? `
+    <div class="ui-table-wrap" aria-hidden="true">
+      <table class="ui-table"><tbody>${[0,1,2].map(() => `<tr class="v-c-skeleton-row">${skeletonRows}</tr>`).join('')}</tbody></table>
+    </div>
+    <div class="v-c-loading-note" role="status"><span class="ui-spinner" aria-hidden="true"></span>جارٍ تحديث جدول المواعيد…</div>` : filteredSchedule.length ? `
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <caption class="sr-only">جدول مواعيد الأسبوع</caption>
+        <thead><tr><th scope="col">اليوم</th><th scope="col">الوقت</th><th scope="col">الموعد</th><th scope="col">المسؤول</th><th scope="col">الحالة</th></tr></thead>
+        <tbody>
+          ${filteredSchedule.map(s => `<tr>
+            <td>${s.day}</td>
+            <td class="num">${s.time}</td>
+            <td class="wrap">${s.title}</td>
+            <td>${s.owner}</td>
+            <td><span class="ui-pill ${s.kind}">${s.status}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>` : `
+    <div class="ui-empty">
+      <span class="ui-empty-icon" aria-hidden="true">◇</span>
+      <strong>لا توجد مواعيد في هذا اليوم</strong>
+      <p>جرّب يومًا آخر من القائمة أو اعرض كل أيام الأسبوع.</p>
+      <button type="button" class="ui-btn secondary" data-reset-day>عرض كل الأيام</button>
+    </div>`;
+
+  const scheduleAlert = uiState.scheduleAlert ? `
+    <div class="ui-alert success v-c-alert" role="status" id="cAlert">
+      <span class="ui-alert-icon" aria-hidden="true">✓</span>
+      <div class="ui-alert-body">${uiState.scheduleAlert}</div>
+      <button type="button" class="ui-alert-close" data-dismiss-c-alert aria-label="إغلاق التنبيه">×</button>
+    </div>` : '';
+
+  return `
+  <div class="v-c">
+    <div class="v-c-wrap">
+      <header class="v-c-top">
+        <div class="v-c-brand">
+          <div class="v-c-logo"><img src="assets/brand.png?v=2" alt="شعار منجد"></div>
+        </div>
+        <nav class="v-c-nav" aria-label="التنقل الرئيسي">
+          <a class="on" href="#" aria-current="page">اليوم</a>
+          <a href="#">المشاريع</a>
+          <a href="#">المهام</a>
+          <a href="#">القرارات</a>
+        </nav>
+      </header>
+
+      <div class="v-c-head">
+        <div>
+          <div class="v-c-kicker">خطة العمل</div>
+          <h1>خطة اليوم</h1>
+          <p>ابدأ بالأهم: ${ar(todayCount())} من المهام اليوم، و${ar(overdueCount())} متأخرة تحتاج انتباهك، وثلاثة مشاريع تتحرك بهدوء.</p>
+        </div>
+        <div class="v-c-date">
+          <div><b>الاثنين</b><span>٢٩ ديسمبر ٢٠٢٦ · أسبوع هادئ</span></div>
+          <span class="v-c-date-mark" aria-hidden="true">٢٩</span>
+        </div>
+      </div>
+
+      <div class="v-c-grid">
+        <div>
+          ${group('متأخرة', overdue, 'overdue')}
+          ${group('اليوم', today)}
+          ${group('قادم', later)}
+        </div>
+        <aside>
+          <section class="v-c-side-card" aria-label="المشاريع">
+            <h2>المشاريع</h2>
+            ${projectsHtml}
+          </section>
+          <section class="v-c-side-card" aria-label="قرارات بانتظارك">
+            <h2>قرارات بانتظارك</h2>
+            ${decisionsHtml}
+          </section>
+        </aside>
+      </div>
+
+      <section class="v-c-table-section" aria-labelledby="weekTableTitle">
+        <div class="v-c-table-head">
+          <h2 id="weekTableTitle">جدول الأسبوع</h2>
+          <div class="v-c-table-tools">
+            <span class="ui-select-wrap">
+              <select class="ui-select v-c-select" id="weekDaySelect" aria-label="تصفية الجدول حسب اليوم">
+                ${days.map(d => `<option value="${d}"${uiState.weekDay === d ? ' selected' : ''}>${d === 'all' ? 'كل الأيام' : d}</option>`).join('')}
+              </select>
+            </span>
+            <button type="button" class="v-c-btn" id="refreshSchedule" ${uiState.scheduleLoading ? 'disabled' : ''}>${uiState.scheduleLoading ? '<span class="ui-spinner" aria-hidden="true"></span>جارٍ التحديث' : 'تحديث الجدول'}</button>
+          </div>
+        </div>
+        ${scheduleAlert}
+        <div class="v-c-table-region" aria-live="polite" aria-busy="${uiState.scheduleLoading}">
+          ${scheduleHtml}
+        </div>
+      </section>
+    </div>
+  </div>`;
+}
+
+const variants = {
+  A: {name:'مساحة عمل منجد', render:renderA},
+  B: {name:'لوحة المسار', render:renderB},
+  C: {name:'خطة اليوم', render:renderC}
+};
+const order = ['A', 'B', 'C'];
+const params = new URLSearchParams(location.search);
+let current = (params.get('variant') || 'A').toUpperCase();
+if(!variants[current]) current = 'A';
+
+function render(){
+  document.getElementById('app').innerHTML = variants[current].render();
+  document.getElementById('variantLabel').textContent = current + ' — ' + variants[current].name;
+  document.title = 'نموذج واجهة منجد · ' + current + ' — ' + variants[current].name;
+  if(current === 'A') updateNotifUI();
+}
+
+function setVariant(key){
+  if(!variants[key]) return;
+  if(scheduleTimer){ clearTimeout(scheduleTimer); scheduleTimer = null; }
+  uiState.scheduleLoading = false;
+  uiState.taskModalOpen = false;
+  uiState.notifOpen = false;
+  if(uiState.editOpen) closeEditModal(false);
+  document.body.style.overflow = '';
+  current = key;
+  const url = new URL(location.href);
+  url.searchParams.set('variant', key);
+  history.replaceState(null, '', url);
+  render();
+  document.getElementById('app').focus({preventScroll:true});
+}
+
+function step(dir){
+  const i = order.indexOf(current);
+  setVariant(order[(i + dir + order.length) % order.length]);
+}
+
+function openTaskModal(){
+  if(uiState.taskModalOpen) return;
+  modalLastFocus = document.activeElement;
+  uiState.taskModalOpen = true;
+  const m = document.getElementById('taskModal');
+  if(!m) return;
+  m.hidden = false;
+  document.body.style.overflow = 'hidden';
+  const input = document.getElementById('taskTitle');
+  if(input){ input.value = ''; input.removeAttribute('aria-invalid'); }
+  const err = document.getElementById('taskTitleError');
+  if(err){ err.hidden = true; err.textContent = ''; }
+  const submit = document.getElementById('taskSubmit');
+  if(submit){ submit.disabled = false; submit.textContent = 'إضافة المهمة'; }
+  requestAnimationFrame(() => { const i = document.getElementById('taskTitle'); if(i) i.focus({preventScroll:true}); });
+}
+function closeTaskModal(restore){
+  uiState.taskModalOpen = false;
+  const m = document.getElementById('taskModal');
+  if(m) m.hidden = true;
+  document.body.style.overflow = '';
+  if(restore){
+    if(modalLastFocus && document.contains(modalLastFocus)) modalLastFocus.focus({preventScroll:true});
+    else { const btn = document.querySelector('[data-new-task]'); if(btn) btn.focus({preventScroll:true}); }
+  }
+}
+function nextId(prefix, list){
+  let max = 0;
+  list.forEach(function(x){
+    const m = String(x.id).match(new RegExp('^' + prefix + '(\\d+)$'));
+    if(m) max = Math.max(max, Number(m[1]));
+  });
+  return prefix + (max + 1);
+}
+function appointmentById(id){ return appointments.find(a => a.id === id); }
+function syncTaskDateFields(){
+  const kind = document.getElementById('editKind') && document.getElementById('editKind').value;
+  const endWrap = document.getElementById('editEndWrap');
+  const startWrap = document.getElementById('editStartWrap');
+  if(endWrap) endWrap.hidden = kind !== 'current';
+  if(startWrap) startWrap.hidden = kind !== 'future';
+}
+function syncApptDateFields(){
+  const state = document.getElementById('editApptState') && document.getElementById('editApptState').value;
+  const show = state === 'scheduled';
+  const d = document.getElementById('editApptDateWrap');
+  const t = document.getElementById('editApptTimeWrap');
+  if(d) d.hidden = !show;
+  if(t) t.hidden = !show;
+}
+function showEditError(message){
+  const err = document.getElementById('editError');
+  if(err){ err.textContent = message; err.hidden = !message; }
+}
+function openEditModal(kind, id){
+  modalLastFocus = document.activeElement;
+  uiState.editOpen = true;
+  uiState.editKind = kind;
+  uiState.editId = id || null;
+  const root = document.getElementById('editModalRoot');
+  if(!root) return;
+  const team = ['يزن','أبرار','رزان','جمانة','حسن'];
+  const datalist = '<datalist id="editTeamList">' + team.map(n => '<option value="' + n + '"></option>').join('') + '</datalist>';
+  let modalTitle = '';
+  let fields = '';
+  if(kind === 'task'){
+    const item = id ? taskById(id) : null;
+    const data = item || {title:'', owner:'', kind:'current', endDate:'', startDate:''};
+    const workNew = !item && uiState.aView === 'workplace';
+    const kindVal = workNew ? 'current' : (data.kind || (data.startDate ? 'future' : (data.endDate ? 'current' : 'unscheduled')));
+    const kindField = workNew ? '' : `
+          <div class="ui-field">
+            <label class="ui-label" for="editKind">حالة المهمة</label>
+            <span class="ui-select-wrap"><select class="ui-select" id="editKind">
+              <option value="current"${kindVal === 'current' ? ' selected' : ''}>حالية</option>
+              <option value="future"${kindVal === 'future' ? ' selected' : ''}>مستقبلية</option>
+              <option value="unscheduled"${kindVal === 'unscheduled' ? ' selected' : ''}>غير مجدولة</option>
+            </select></span>
+          </div>`;
+    modalTitle = item ? 'تعديل مهمة' : 'إضافة مهمة';
+    fields = `
+      <form id="editForm" data-kind="task" novalidate>
+        <div class="ui-field">
+          <label class="ui-label" for="editTitle">عنوان المهمة <span class="req" aria-hidden="true">*</span></label>
+          <input class="ui-input" id="editTitle" type="text" required autocomplete="off" value="${escapeHtml(data.title)}">
+          <div class="ui-error" id="editError" role="alert" hidden></div>
+        </div>
+        <div class="v-a-form-grid">
+          <div class="ui-field">
+            <label class="ui-label" for="editOwner">المسؤول عن المهمة</label>
+            <input class="ui-input" id="editOwner" type="text" list="editTeamList" value="${escapeHtml(data.owner)}" placeholder="اكتب اسم المسؤول">
+            ${datalist}
+          </div>
+          ${kindField}
+          <div class="ui-field" id="editEndWrap"${kindVal === 'current' ? '' : ' hidden'}>
+            <label class="ui-label" for="editEndDate">تاريخ الانتهاء</label>
+            <input class="ui-input" id="editEndDate" type="date" value="${escapeHtml(data.endDate || '')}">
+          </div>
+          <div class="ui-field" id="editStartWrap"${kindVal === 'future' ? '' : ' hidden'}>
+            <label class="ui-label" for="editStartDate">تاريخ البدء</label>
+            <input class="ui-input" id="editStartDate" type="date" value="${escapeHtml(data.startDate || '')}">
+          </div>
+        </div>
+        <div class="ui-modal-actions">
+          <button type="submit" class="ui-btn">${item ? 'حفظ' : 'إضافة'}</button>
+          <button type="button" class="ui-btn secondary" data-close-edit>إلغاء</button>
+          ${item ? '<button type="button" class="ui-btn danger" data-delete-edit>حذف</button>' : ''}
+        </div>
+      </form>`;
+  } else {
+    const item = id ? appointmentById(id) : null;
+    const data = item || {title:'', owner:'', scheduled:true, date:'', time:''};
+    const scheduled = data.scheduled !== false;
+    modalTitle = item ? 'تعديل موعد' : 'إضافة موعد';
+    fields = `
+      <form id="editForm" data-kind="appt" novalidate>
+        <div class="ui-field">
+          <label class="ui-label" for="editTitle">عنوان الموعد <span class="req" aria-hidden="true">*</span></label>
+          <input class="ui-input" id="editTitle" type="text" required autocomplete="off" value="${escapeHtml(data.title)}">
+          <div class="ui-error" id="editError" role="alert" hidden></div>
+        </div>
+        <div class="v-a-form-grid">
+          <div class="ui-field">
+            <label class="ui-label" for="editOwner">المسؤول عن الموعد</label>
+            <input class="ui-input" id="editOwner" type="text" list="editTeamList" value="${escapeHtml(data.owner)}" placeholder="اكتب اسم المسؤول">
+            ${datalist}
+          </div>
+          <div class="ui-field">
+            <label class="ui-label" for="editApptState">حالة الموعد</label>
+            <span class="ui-select-wrap"><select class="ui-select" id="editApptState">
+              <option value="scheduled"${scheduled ? ' selected' : ''}>مجدول</option>
+              <option value="unscheduled"${scheduled ? '' : ' selected'}>بانتظار الجدولة</option>
+            </select></span>
+          </div>
+          <div class="ui-field" id="editApptDateWrap"${scheduled ? '' : ' hidden'}>
+            <label class="ui-label" for="editApptDate">التاريخ</label>
+            <input class="ui-input" id="editApptDate" type="date" value="${escapeHtml(data.date || '')}">
+          </div>
+          <div class="ui-field" id="editApptTimeWrap"${scheduled ? '' : ' hidden'}>
+            <label class="ui-label" for="editApptTime">الوقت</label>
+            <input class="ui-input" id="editApptTime" type="time" value="${escapeHtml(data.time || '')}">
+          </div>
+        </div>
+        <div class="ui-modal-actions">
+          <button type="submit" class="ui-btn">${item ? 'حفظ' : 'إضافة'}</button>
+          <button type="button" class="ui-btn secondary" data-close-edit>إلغاء</button>
+          ${item ? '<button type="button" class="ui-btn danger" data-delete-edit>حذف</button>' : ''}
+        </div>
+      </form>`;
+  }
+  root.innerHTML = `
+    <div class="ui-modal-backdrop" id="editModal">
+      <div class="ui-modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+        <div class="ui-modal-head">
+          <div><h2 id="editModalTitle">${modalTitle}</h2></div>
+          <button type="button" class="ui-icon-btn" data-close-edit aria-label="إغلاق النافذة">×</button>
+        </div>
+        ${fields}
+      </div>
+    </div>`;
+  document.body.style.overflow = 'hidden';
+  const kindSel = document.getElementById('editKind');
+  if(kindSel) kindSel.addEventListener('change', syncTaskDateFields);
+  const stateSel = document.getElementById('editApptState');
+  if(stateSel) stateSel.addEventListener('change', syncApptDateFields);
+  requestAnimationFrame(() => {
+    const input = document.getElementById('editTitle');
+    if(input) input.focus({preventScroll:true});
+  });
+}
+function openRequestModal(to){
+  modalLastFocus = document.activeElement;
+  uiState.editOpen = true;
+  uiState.editKind = 'request';
+  uiState.editId = null;
+  const recipients = ['أبرار', 'رزان', 'جمانة', 'حسن'];
+  const defaultTo = recipients.indexOf(to) >= 0 ? to : recipients[0];
+  const root = document.getElementById('editModalRoot');
+  if(!root) return;
+  root.innerHTML = `
+    <div class="ui-modal-backdrop" id="editModal">
+      <div class="ui-modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+        <div class="ui-modal-head">
+          <div><h2 id="editModalTitle">طلب جديد</h2></div>
+          <button type="button" class="ui-icon-btn" data-close-edit aria-label="إغلاق النافذة">×</button>
+        </div>
+        <form id="requestForm" novalidate>
+          <div class="v-a-form-grid">
+            <div class="ui-field">
+              <label class="ui-label" for="reqTo">إلى</label>
+              <span class="ui-select-wrap"><select class="ui-select" id="reqTo">${recipients.map(n => `<option${n === defaultTo ? ' selected' : ''}>${n}</option>`).join('')}</select></span>
+            </div>
+            <div class="ui-field">
+              <label class="ui-label" for="reqType">نوع الطلب</label>
+              <span class="ui-select-wrap"><select class="ui-select" id="reqType"><option>مراجعة</option><option>اعتماد</option><option>سؤال</option><option>أخرى</option></select></span>
+            </div>
+          </div>
+          <div class="ui-field" style="margin-top:10px">
+            <label class="ui-label" for="reqText">تفاصيل الطلب</label>
+            <textarea class="ui-textarea" id="reqText" rows="3" placeholder="اكتب ما تريد طلبه…"></textarea>
+            <div class="ui-error" id="editError" role="alert" hidden></div>
+          </div>
+          <div class="ui-field" style="margin-top:10px">
+            <label class="ui-label" for="reqFile">إرفاق ملف (اختياري)</label>
+            <input class="ui-input" id="reqFile" type="file">
+          </div>
+          <div class="ui-modal-actions">
+            <button type="submit" class="ui-btn">إرسال الطلب</button>
+            <button type="button" class="ui-btn secondary" data-close-edit>إلغاء</button>
+          </div>
+        </form>
+      </div>
+    </div>`;
+  document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => { const i = document.getElementById('reqText'); if(i) i.focus({preventScroll:true}); });
+}
+function closeEditModal(restore){
+  uiState.editOpen = false;
+  uiState.editKind = null;
+  uiState.editId = null;
+  const root = document.getElementById('editModalRoot');
+  if(root) root.innerHTML = '';
+  document.body.style.overflow = '';
+  if(restore && modalLastFocus && document.contains(modalLastFocus)) modalLastFocus.focus({preventScroll:true});
+}
+function reopenMetric(metric){
+  uiState.mobileMetric = metric === 'appts' ? 'appts' : 'tasks';
+  const card = document.querySelector('.v-a-stat-tasks[data-metric="' + metric + '"]');
+  if(card) card.classList.add('is-open');
+}
+function openNotif(){
+  uiState.notifOpen = true;
+  updateNotifUI();
+  const first = document.querySelector('#notifPop .v-a-notif-item') || document.querySelector('#notifPop [data-notif-readall]') || document.querySelector('#notifPop button');
+  if(first) first.focus({preventScroll:true});
+}
+function closeNotif(restore){
+  uiState.notifOpen = false;
+  updateNotifUI();
+  if(restore){ const b = document.getElementById('notifBtn'); if(b) b.focus({preventScroll:true}); }
+}
+function startScheduleRefresh(){
+  if(uiState.scheduleLoading) return;
+  uiState.scheduleLoading = true;
+  uiState.scheduleAlert = '';
+  render();
+  if(scheduleTimer) clearTimeout(scheduleTimer);
+  scheduleTimer = setTimeout(() => {
+    scheduleTimer = null;
+    uiState.scheduleLoading = false;
+    uiState.scheduleAlert = 'تم تحديث جدول الأسبوع بنجاح.';
+    render();
+    const btn = document.getElementById('refreshSchedule');
+    if(btn) btn.focus({preventScroll:true});
+  }, 650);
+}
+
+document.getElementById('prev').addEventListener('click', () => step(-1));
+document.getElementById('next').addEventListener('click', () => step(1));
+
+document.getElementById('app').addEventListener('click', e => {
+  const navBtn = e.target.closest('[data-a-nav]');
+  if(navBtn){
+    e.preventDefault();
+    const key = navBtn.dataset.aNav;
+    if(key === 'home' || key === 'workplace'){
+      uiState.aView = key;
+      uiState.workExiting = false;
+      render();
+    }
+    return;
+  }
+  if(e.target.closest('[data-work-enter]')){
+    uiState.workSelecting = true;
+    uiState.workExiting = false;
+    render();
+    return;
+  }
+  const workPick = e.target.closest('[data-work-pick]');
+  if(workPick){
+    uiState.workTaskId = workPick.dataset.workPick;
+    uiState.workEnteredAt = Date.now();
+    uiState.workPomodoroEnd = null;
+    uiState.workSelecting = false;
+    uiState.workExiting = false;
+    uiState.workExitStartedAt = null;
+    render();
+    return;
+  }
+  if(e.target.closest('[data-work-select-cancel]')){
+    uiState.workSelecting = false;
+    render();
+    return;
+  }
+  if(e.target.closest('[data-new-work-task]')){
+    openEditModal('task', null);
+    return;
+  }
+  const workTaskBtn = e.target.closest('[data-work-task]');
+  if(workTaskBtn){
+    uiState.workTaskId = workTaskBtn.dataset.workTask;
+    render();
+    return;
+  }
+  const newReqBtn = e.target.closest('[data-new-request]');
+  if(newReqBtn){
+    openRequestModal(newReqBtn.dataset.newRequest);
+    return;
+  }
+  const reviewReqBtn = e.target.closest('[data-review-request]');
+  if(reviewReqBtn){
+    const req = (uiState.requests || []).find(r => r.id === reviewReqBtn.dataset.reviewRequest);
+    if(req){ req.status = 'done'; render(); }
+    return;
+  }
+  if(e.target.closest('[data-pomo-toggle]')){
+    uiState.workPomodoroEnd = uiState.workPomodoroEnd ? null : Date.now() + 25 * 60 * 1000;
+    render();
+    return;
+  }
+  if(e.target.closest('[data-mic-toggle]')){
+    uiState.micOn = !uiState.micOn;
+    render();
+    return;
+  }
+  if(e.target.closest('[data-work-exit]')){
+    uiState.workExitStartedAt = Date.now();
+    uiState.workExiting = true;
+    render();
+    return;
+  }
+  if(e.target.closest('[data-work-exit-cancel]')){
+    uiState.workExiting = false;
+    uiState.workExitStartedAt = null;
+    render();
+    return;
+  }
+  const btn = e.target.closest('[data-task]');
+  if(btn){
+    const t = taskById(btn.dataset.task);
+    if(!t) return;
+    t.done = !t.done;
+    render();
+    const next = document.querySelector('[data-task="' + btn.dataset.task + '"]');
+    if(next){
+      const card = next.closest('.v-a-stat-tasks');
+      if(card) card.focus({preventScroll:true});
+      next.focus({preventScroll:true});
+    }
+    return;
+  }
+  if(e.target.closest('[data-dismiss-a-alert]')){
+    uiState.aAlertDismissed = true;
+    render();
+    return;
+  }
+  const editTaskBtn = e.target.closest('[data-edit-task]');
+  if(editTaskBtn){
+    e.stopPropagation();
+    openEditModal('task', editTaskBtn.dataset.editTask);
+    return;
+  }
+  const editApptBtn = e.target.closest('[data-edit-appt]');
+  if(editApptBtn){
+    e.stopPropagation();
+    openEditModal('appt', editApptBtn.dataset.editAppt);
+    return;
+  }
+  if(e.target.closest('[data-add-task]')){
+    e.stopPropagation();
+    openEditModal('task', null);
+    return;
+  }
+  if(e.target.closest('[data-add-appt]')){
+    e.stopPropagation();
+    openEditModal('appt', null);
+    return;
+  }
+  if(e.target.closest('#notifBtn')){
+    e.stopPropagation();
+    if(uiState.notifOpen) closeNotif(true); else openNotif();
+    return;
+  }
+  if(e.target.closest('[data-notif-readall]')){
+    e.stopPropagation();
+    notifications.forEach(n => { n.read = true; });
+    updateNotifUI();
+    const b = document.getElementById('notifBtn');
+    if(b) b.focus({preventScroll:true});
+    return;
+  }
+  const notifItem = e.target.closest('[data-notif]');
+  if(notifItem){
+    e.stopPropagation();
+    const n = notifications.find(x => x.id === notifItem.dataset.notif);
+    if(n) n.read = true;
+    updateNotifUI();
+    const next = document.querySelector('#notifPop [data-notif]');
+    if(next) next.focus({preventScroll:true});
+    else { const b = document.getElementById('notifBtn'); if(b) b.focus({preventScroll:true}); }
+    return;
+  }
+  if(e.target.closest('[data-dismiss-b-alert]')){
+    uiState.taskAlert = '';
+    render();
+    const b = document.querySelector('[data-new-task]');
+    if(b) b.focus({preventScroll:true});
+    return;
+  }
+  const chip = e.target.closest('.v-b-chip');
+  if(chip){
+    uiState.filter = chip.dataset.filter || 'all';
+    render();
+    const nextChip = document.querySelector('.v-b-chip[data-filter="' + uiState.filter + '"]');
+    if(nextChip) nextChip.focus({preventScroll:true});
+    return;
+  }
+  const viewBtn = e.target.closest('[data-view]');
+  if(viewBtn){
+    uiState.view = viewBtn.dataset.view === 'table' ? 'table' : 'board';
+    render();
+    const nextView = document.querySelector('[data-view="' + uiState.view + '"]');
+    if(nextView) nextView.focus({preventScroll:true});
+    return;
+  }
+  if(e.target.closest('[data-reset-filter]')){
+    uiState.filter = 'all';
+    render();
+    const nextChip = document.querySelector('.v-b-chip[data-filter="all"]');
+    if(nextChip) nextChip.focus({preventScroll:true});
+    return;
+  }
+  if(e.target.closest('[data-new-task]')){
+    openTaskModal();
+    return;
+  }
+  if(e.target.closest('[data-close-task-modal]')){
+    closeTaskModal(true);
+    return;
+  }
+  if(e.target.id === 'taskModal'){
+    closeTaskModal(true);
+    return;
+  }
+  if(e.target.closest('[data-dismiss-c-alert]')){
+    uiState.scheduleAlert = '';
+    render();
+    const b = document.getElementById('refreshSchedule');
+    if(b) b.focus({preventScroll:true});
+    return;
+  }
+  if(e.target.closest('#refreshSchedule')){
+    startScheduleRefresh();
+    return;
+  }
+  if(e.target.closest('[data-reset-day]')){
+    uiState.weekDay = 'all';
+    render();
+    const sel = document.getElementById('weekDaySelect');
+    if(sel) sel.focus({preventScroll:true});
+    return;
+  }
+  const card = e.target.closest('.v-a-stat-tasks');
+  if(card && !e.target.closest('.v-a-tasks-pop') && !e.target.closest('.v-a-mobile-panel')){
+    if(window.matchMedia && window.matchMedia('(max-width: 640px)').matches){
+      const metric = card.dataset.metric;
+      if(uiState.mobileMetric !== metric){
+        uiState.mobileMetric = metric;
+        render();
+        const nextCard = document.querySelector('.v-a-stat-tasks[data-metric="' + metric + '"]');
+        if(nextCard) nextCard.focus({preventScroll:true});
+      }
+      return;
+    }
+    const wasOpen = card.classList.contains('is-open');
+    closeCards();
+    if(!wasOpen){
+      card.classList.add('is-open');
+      card.focus({preventScroll:true});
+    } else if(card.contains(document.activeElement)){
+      document.activeElement.blur();
+    }
+  } else if(!e.target.closest('.v-a-stat-tasks') && !e.target.closest('.v-a-mobile-panel')){
+    closeCards();
+  }
+});
+
+document.getElementById('app').addEventListener('change', e => {
+  const sel = e.target.closest('#weekDaySelect');
+  if(sel){
+    uiState.weekDay = sel.value;
+    uiState.scheduleAlert = '';
+    render();
+    const again = document.getElementById('weekDaySelect');
+    if(again) again.focus({preventScroll:true});
+  }
+});
+
+document.addEventListener('submit', e => {
+  const form = e.target;
+  if(!form || form.id !== 'editForm') return;
+  e.preventDefault();
+  showEditError('');
+  const titleEl = document.getElementById('editTitle');
+  const title = ((titleEl && titleEl.value) || '').trim();
+  if(!title){
+    showEditError('أدخل عنوانًا أولًا.');
+    if(titleEl) titleEl.focus({preventScroll:true});
+    return;
+  }
+  const ownerEl = document.getElementById('editOwner');
+  const owner = ((ownerEl && ownerEl.value) || '').trim() || 'غير مسند';
+  const kind = form.dataset.kind;
+  const metric = kind === 'task' ? 'tasks' : 'appts';
+  if(kind === 'task'){
+    const stateEl = document.getElementById('editKind');
+    const state = stateEl ? stateEl.value : 'current';
+    const endDate = state === 'current' ? document.getElementById('editEndDate').value : '';
+    const startDate = state === 'future' ? document.getElementById('editStartDate').value : '';
+    let task = uiState.editId ? taskById(uiState.editId) : null;
+    const wasNewTask = !task;
+    if(!task){
+      task = {id: nextId('t', tasks), done:false, overdue:false, priority:'متوسطة', time:'—', tone:'var(--info)', due:''};
+      tasks.push(task);
+    }
+    task.title = title; task.owner = owner; task.kind = state;
+    if(wasNewTask && uiState.aView === 'workplace'){
+      uiState.workTaskId = task.id;
+      if(!uiState.workEnteredAt){ uiState.workEnteredAt = Date.now(); uiState.workSelecting = false; }
+    }
+    if(state === 'current'){
+      task.endDate = endDate; delete task.startDate;
+      task.due = 'اليوم'; task.overdue = endDate ? daysFromToday(endDate) < 0 : false;
+    } else if(state === 'future'){
+      task.startDate = startDate; delete task.endDate;
+      task.due = startDate || '—'; task.overdue = false;
+    } else {
+      delete task.startDate; delete task.endDate; task.due = 'غير مجدول'; task.overdue = false;
+    }
+    closeEditModal(false);
+    render();
+    reopenMetric(metric);
+    return;
+  }
+  const isScheduled = document.getElementById('editApptState').value === 'scheduled';
+  const date = isScheduled ? document.getElementById('editApptDate').value : '';
+  const time = isScheduled ? document.getElementById('editApptTime').value : '';
+  if(isScheduled && (!date || !time)){
+    showEditError('حدد التاريخ والوقت للموعد المجدول، أو اختر بانتظار الجدولة.');
+    return;
+  }
+  let appt = uiState.editId ? appointmentById(uiState.editId) : null;
+  if(!appt){ appt = {id: nextId('a', appointments)}; appointments.push(appt); }
+  appt.title = title; appt.owner = owner; appt.scheduled = isScheduled;
+  if(isScheduled){ appt.date = date; appt.time = time; } else { delete appt.date; delete appt.time; }
+  closeEditModal(false);
+  render();
+  reopenMetric(metric);
+});
+
+const editRoot = document.getElementById('editModalRoot');
+editRoot.addEventListener('click', e => {
+  if(e.target.closest('[data-close-edit]') || e.target.id === 'editModal'){
+    closeEditModal(true);
+    return;
+  }
+  if(e.target.closest('[data-delete-edit]')){
+    if(!uiState.editId) return;
+    const kind = uiState.editKind;
+    if(kind === 'task'){
+      const i = tasks.findIndex(t => t.id === uiState.editId);
+      if(i >= 0) tasks.splice(i, 1);
+      if(uiState.workTaskId === uiState.editId) uiState.workTaskId = null;
+    } else {
+      const i = appointments.findIndex(a => a.id === uiState.editId);
+      if(i >= 0) appointments.splice(i, 1);
+    }
+    const metric = kind === 'task' ? 'tasks' : 'appts';
+    closeEditModal(false);
+    render();
+    reopenMetric(metric);
+  }
+});
+
+document.addEventListener('submit', e => {
+  const form = e.target;
+  if(!form) return;
+  if(form.id === 'requestForm'){
+    e.preventDefault();
+    showEditError('');
+    const textEl = document.getElementById('reqText');
+    const text = ((textEl && textEl.value) || '').trim();
+    if(!text){
+      showEditError('اكتب تفاصيل الطلب أولًا.');
+      if(textEl) textEl.focus({preventScroll:true});
+      return;
+    }
+    const to = document.getElementById('reqTo').value;
+    const type = document.getElementById('reqType').value;
+    const fileEl = document.getElementById('reqFile');
+    const file = fileEl && fileEl.files && fileEl.files[0] ? fileEl.files[0].name : '';
+    uiState.requests.push({id:'r' + Date.now(), from:'يزن', to, type, text, file, status:'pending'});
+    closeEditModal(false);
+    render();
+    return;
+  }
+  if(form.id === 'announceForm'){
+    e.preventDefault();
+    const textEl = document.getElementById('announceText');
+    const text = ((textEl && textEl.value) || '').trim();
+    if(!text){ if(textEl) textEl.focus({preventScroll:true}); return; }
+    uiState.announcements.push({id:'n' + Date.now(), text, from:'يزن'});
+    render();
+    const again = document.getElementById('announceText');
+    if(again) again.focus({preventScroll:true});
+    return;
+  }
+  if(form.id === 'workExitForm'){
+    e.preventDefault();
+    const noteEl = document.getElementById('workExitNote');
+    const note = noteEl ? (noteEl.value || '').trim() : '';
+    const task = uiState.workTaskId ? taskById(uiState.workTaskId) : null;
+    const exitedAt = uiState.workExitStartedAt || Date.now();
+    uiState.lastSession = {
+      taskTitle: task ? task.title : 'بدون مهمة',
+      duration: Math.max(0, exitedAt - (uiState.workEnteredAt || exitedAt)),
+      note: note
+    };
+    uiState.workEnteredAt = null;
+    uiState.workTaskId = null;
+    uiState.workPomodoroEnd = null;
+    uiState.workExiting = false;
+    uiState.workExitStartedAt = null;
+    render();
+    return;
+  }
+  if(form.id !== 'taskForm') return;
+  e.preventDefault();
+  const title = document.getElementById('taskTitle');
+  const err = document.getElementById('taskTitleError');
+  const value = (title.value || '').trim();
+  if(!value){
+    title.setAttribute('aria-invalid', 'true');
+    if(err){ err.textContent = 'أدخل عنوان المهمة أولًا.'; err.hidden = false; }
+    title.focus({preventScroll:true});
+    return;
+  }
+  if(title){ title.removeAttribute('aria-invalid'); }
+  if(err){ err.hidden = true; err.textContent = ''; }
+  const submit = document.getElementById('taskSubmit');
+  if(submit){ submit.disabled = true; submit.innerHTML = '<span class="ui-spinner" aria-hidden="true"></span>جارٍ الحفظ…'; }
+  const projectSel = document.getElementById('taskProject');
+  const project = projects.find(p => p.id === projectSel.value) || projects[0];
+  const owner = document.getElementById('taskOwner').value;
+  const priority = document.getElementById('taskPriority').value;
+  const due = document.getElementById('taskDue').value;
+  setTimeout(() => {
+    const id = 't' + (tasks.length + 1);
+    tasks.push({id, title:value, project:project.name, owner, due, endDate:'2026-12-31', time:'—', priority, done:false, overdue:false, createdToday:true, tone: priority === 'عالية' ? 'var(--accent)' : 'var(--info)'});
+    uiState.taskModalOpen = false;
+    document.body.style.overflow = '';
+    uiState.taskAlert = `أُضيفت مهمة «${value}» إلى المسؤول ${owner}.`;
+    render();
+    const newBtn = document.querySelector('[data-new-task]');
+    if(newBtn) newBtn.focus({preventScroll:true});
+  }, 550);
+});
+
+document.addEventListener('click', e => {
+  if(uiState.notifOpen && !e.target.closest('.v-a-notif-wrap')) closeNotif(false);
+});
+document.addEventListener('focusin', e => {
+  if(!uiState.notifOpen) return;
+  setTimeout(() => {
+    if(uiState.notifOpen && document.activeElement && !document.activeElement.closest('.v-a-notif-wrap')) closeNotif(false);
+  }, 0);
+});
+
+function closeCards(){
+  document.querySelectorAll('.v-a-stat-tasks.is-open').forEach(c => c.classList.remove('is-open'));
+}
+
+document.addEventListener('keydown', e => {
+  if(uiState.editOpen){
+    if(e.key === 'Escape'){ e.preventDefault(); closeEditModal(true); return; }
+    if(e.key === 'Tab'){
+      const modal = document.querySelector('#editModal .ui-modal');
+      if(modal){
+        const focusables = [...modal.querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(el => !el.disabled && el.offsetParent !== null && !el.hidden);
+        if(focusables.length){
+          const first = focusables[0], last = focusables[focusables.length - 1];
+          if(e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))){ e.preventDefault(); last.focus(); }
+          else if(!e.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))){ e.preventDefault(); first.focus(); }
+        }
+      }
+    }
+    return;
+  }
+  if(uiState.taskModalOpen){
+    if(e.key === 'Escape'){ e.preventDefault(); closeTaskModal(true); return; }
+    if(e.key === 'Tab'){
+      const modal = document.querySelector('#taskModal .ui-modal');
+      if(modal){
+        const focusables = [...modal.querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(el => !el.disabled && el.offsetParent !== null);
+        if(focusables.length){
+          const first = focusables[0], last = focusables[focusables.length - 1];
+          if(e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))){ e.preventDefault(); last.focus(); }
+          else if(!e.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))){ e.preventDefault(); first.focus(); }
+        }
+      }
+    }
+    return;
+  }
+  if(uiState.notifOpen){
+    if(e.key === 'Escape'){ e.preventDefault(); closeNotif(true); return; }
+    const items = [...document.querySelectorAll('#notifPop [role="menuitem"]')];
+    if(items.length && document.activeElement && document.activeElement.closest('#notifPop') && ['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
+      e.preventDefault();
+      let idx = items.indexOf(document.activeElement);
+      if(e.key === 'ArrowDown') idx = (idx + 1) % items.length;
+      else if(e.key === 'ArrowUp') idx = (idx - 1 + items.length) % items.length;
+      else if(e.key === 'Home') idx = 0;
+      else idx = items.length - 1;
+      items[idx].focus();
+      return;
+    }
+  }
+  if(e.key === 'Escape'){
+    closeCards();
+    const card = document.activeElement && document.activeElement.closest ? document.activeElement.closest('.v-a-stat-tasks') : null;
+    if(card) document.activeElement.blur();
+    if(uiState.notifOpen) closeNotif(true);
+    return;
+  }
+  if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if(uiState.notifOpen) return;
+  const el = document.activeElement;
+  if(el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
+  if(e.target && e.target.closest && e.target.closest('#notifPop, #taskModal')) return;
+  e.preventDefault();
+  step(e.key === 'ArrowLeft' ? -1 : 1);
+});
+
+const themeToggle = document.getElementById('themeToggle');
+themeToggle.addEventListener('click', () => {
+  const light = document.documentElement.dataset.theme === 'light';
+  if(light){
+    delete document.documentElement.dataset.theme;
+    themeToggle.setAttribute('aria-pressed', 'false');
+    themeToggle.textContent = 'الوضع الفاتح';
+    themeToggle.title = 'تبديل إلى الوضع الفاتح';
+  } else {
+    document.documentElement.dataset.theme = 'light';
+    themeToggle.setAttribute('aria-pressed', 'true');
+    themeToggle.textContent = 'الوضع الداكن';
+    themeToggle.title = 'تبديل إلى الوضع الداكن';
+  }
+});
+
+setInterval(function(){
+  if(!uiState.workEnteredAt) return;
+  const el = document.getElementById('workElapsed');
+  if(el) el.textContent = formatClock(Date.now() - uiState.workEnteredAt);
+  const p = document.getElementById('workPomodoro');
+  if(p && uiState.workPomodoroEnd){
+    const remain = uiState.workPomodoroEnd - Date.now();
+    if(remain <= 0){
+      uiState.workPomodoroEnd = null;
+      if(!uiState.editOpen && !uiState.workExiting) render();
+    } else {
+      p.textContent = formatClock(remain);
+    }
+  }
+}, 500);
+
+document.getElementById('app').tabIndex = -1;
+render();
+</script>
+</body>
+</html>

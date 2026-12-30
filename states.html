@@ -1,0 +1,538 @@
+<!doctype html>
+<!-- دليل حالات الواجهة والوصولية لنظام تصميم منصة عمل منجد؛ بيانات تجريبية فقط. -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دليل الحالات والوصولية — نظام تصميم منجد</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/munjid-system.css">
+<style>
+  .states-page{background:var(--bg-glow),var(--bg);min-height:calc(100vh - 30px);padding:24px clamp(14px,3vw,36px) 80px;color:var(--text)}
+  .states-wrap{max-width:1120px;margin:0 auto}
+  .states-hero{margin-bottom:22px}
+  .states-hero h1{font-size:clamp(1.45rem,2.8vw,2rem);line-height:1.3;color:var(--text);margin-bottom:6px}
+  .states-hero p{font-size:13px;color:var(--text-2);max-width:64ch;line-height:1.8}
+  .states-nav{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 22px}
+  .states-nav a{font-size:12px;font-weight:700;color:var(--text-2);background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-pill);padding:5px 13px;transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease),color var(--dur) var(--ease)}
+  .states-nav a:hover{background:var(--surface-2);border-color:var(--line-3);color:var(--text)}
+  .states-section{margin-bottom:28px;scroll-margin-top:70px}
+  .states-section > h2{font-size:1.05rem;color:var(--text);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .states-section > h2::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);flex:0 0 6px}
+  .demo-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:16px;box-shadow:var(--shadow-sm)}
+  .demo-card h3{font-size:12.5px;color:var(--text-2);margin-bottom:9px;font-weight:700}
+  .demo-card + .demo-card{margin-top:12px}
+  .demo-row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+  .demo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+  .demo-split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:14px;align-items:start}
+  .demo-note{font-size:11.5px;color:var(--text-3);line-height:1.7;margin-top:8px}
+  .demo-status{font-size:12px;color:var(--text-2);margin-top:10px;min-height:19px}
+  .demo-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .demo-form-grid .full{grid-column:1/-1}
+  .demo-stack{display:flex;flex-direction:column;gap:12px}
+  .demo-card .ui-menu{position:static;margin-top:8px;min-width:0;width:min(280px,100%);box-shadow:none}
+  .demo-card .ui-select-wrap{max-width:260px}
+  .demo-skeleton-block{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px}
+  .demo-skeleton-block .ui-skeleton{margin-bottom:9px}
+  .demo-skeleton-block .ui-skeleton:last-child{margin-bottom:0}
+  .demo-loading-line{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);margin-top:10px}
+  .demo-table-toggle{margin-bottom:10px}
+  .contrast-table td,.contrast-table th{white-space:normal}
+  .ratio{font-variant-numeric:tabular-nums;font-weight:700}
+  .ratio.pass{color:var(--ok)}
+  .ratio.fail{color:var(--danger)}
+  .swatch{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line-3);vertical-align:-1px;margin-inline-end:5px}
+  .a11y-list{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-2);line-height:1.75}
+  @media (max-width:720px){
+    .demo-split{grid-template-columns:1fr}
+    .demo-form-grid{grid-template-columns:1fr}
+    .states-page{padding:18px 14px 92px}
+  }
+</style>
+</head>
+<body>
+<div class="proto-strip">
+  <b>دليل حالات نظام التصميم</b> — بيانات تجريبية، بلا حفظ
+  <button type="button" class="proto-theme" id="themeToggle" aria-pressed="false" title="تبديل إلى الوضع الفاتح">الوضع الفاتح</button>
+  <a class="proto-theme" href="ui-variants.html" style="text-decoration:none">العودة إلى نموذج الاتجاهات</a>
+</div>
+<main class="states-page">
+  <div class="states-wrap">
+    <header class="states-hero">
+      <h1>دليل الحالات والوصولية</h1>
+      <p>نماذج حيّة لكل حالات نظام تصميم منصة عمل منجد: الأزرار والحقول والتنبيهات والقوائم والنوافذ والجداول والحالات الفارغة والتحميل والأخطاء، مع فحص تباين النصوص وفق معيار WCAG AA. جميع العناصر تتبع الوضعين الداكن والفاتح وزوايا squircle المتدرجة.</p>
+      <nav class="states-nav" aria-label="أقسام الدليل">
+        <a href="#buttons">الأزرار والحالات</a>
+        <a href="#alerts">التنبيهات</a>
+        <a href="#forms">النماذج</a>
+        <a href="#menus">القوائم المنسدلة</a>
+        <a href="#modals">النوافذ المنبثقة</a>
+        <a href="#tables">الجداول</a>
+        <a href="#states">الفارغ والتحميل والخطأ</a>
+        <a href="#a11y">الوصولية والتباين</a>
+      </nav>
+    </header>
+
+    <section class="states-section" id="buttons" aria-labelledby="buttonsTitle">
+      <h2 id="buttonsTitle">الأزرار وحالات التحويم والتركيز والضغط والتعطيل</h2>
+      <div class="demo-card">
+        <div class="demo-row">
+          <button type="button" class="ui-btn" data-demo-click="زر أساسي">زر أساسي</button>
+          <button type="button" class="ui-btn secondary" data-demo-click="زر ثانوي">زر ثانوي</button>
+          <button type="button" class="ui-btn ghost" data-demo-click="زر شفاف">زر شفاف</button>
+          <button type="button" class="ui-btn danger" data-demo-click="زر خطر">زر خطر</button>
+          <button type="button" class="ui-btn" disabled>زر معطّل</button>
+          <button type="button" class="ui-btn secondary" aria-disabled="true">aria-disabled</button>
+          <button type="button" class="ui-btn" id="loadingBtn"><span class="ui-spinner" aria-hidden="true"></span>جارٍ التنفيذ…</button>
+        </div>
+        <div class="demo-status" id="clickStatus" role="status" aria-live="polite">جرّب المرور والتركيز بلوحة المفاتيح والضغط على أي زر متاح.</div>
+        <p class="demo-note">حالة hover تفتح لون التمييز، وfocus-visible يرسم إطارًا خارجيًا واضحًا بلون التمييز، وactive يحرّك الزر قليلًا، وdisabled يخفّض الشفافية ويوقف المؤشر.</p>
+      </div>
+    </section>
+
+    <section class="states-section" id="alerts" aria-labelledby="alertsTitle">
+      <h2 id="alertsTitle">التنبيهات</h2>
+      <div class="demo-stack" id="alertsStack">
+        <div class="ui-alert info" role="status"><span class="ui-alert-icon" aria-hidden="true">i</span><div class="ui-alert-body"><strong>معلومة:</strong> جلسة مراجعة النموذج يوم الأحد الساعة ١٠:٠٠ صباحًا.</div></div>
+        <div class="ui-alert success" role="status"><span class="ui-alert-icon" aria-hidden="true">✓</span><div class="ui-alert-body"><strong>نجاح:</strong> تم حفظ التغييرات في المساحة التجريبية.</div><button type="button" class="ui-alert-close" aria-label="إغلاق تنبيه النجاح" data-dismiss-demo>×</button></div>
+        <div class="ui-alert warning" role="status"><span class="ui-alert-icon" aria-hidden="true">!</span><div class="ui-alert-body"><strong>تنبيه:</strong> هناك مهمة متأخرة تحتاج انتباهك اليوم.</div></div>
+        <div class="ui-alert danger" role="alert"><span class="ui-alert-icon" aria-hidden="true">×</span><div class="ui-alert-body"><strong>خطأ:</strong> تعذّر الاتصال بالخادم التجريبي. حاول مرة أخرى.</div></div>
+      </div>
+      <div class="demo-status" role="status" aria-live="polite">أزرار الإغلاق تزيل التنبيه وتعيد التركيز إلى عنصر متاح.</div>
+    </section>
+
+    <section class="states-section" id="forms" aria-labelledby="formsTitle">
+      <h2 id="formsTitle">النماذج والتحقق والحقول المعطّلة</h2>
+      <div class="demo-card">
+        <form id="demoForm" novalidate>
+          <div class="demo-form-grid">
+            <div class="ui-field">
+              <label class="ui-label" for="demoName">اسم المهمة <span class="req" aria-hidden="true">*</span></label>
+              <input class="ui-input" id="demoName" name="name" type="text" required aria-describedby="demoNameHelp demoNameError" autocomplete="off">
+              <div class="ui-help" id="demoNameHelp">حقل مطلوب لاختبار الرسالة التوضيحية وحالة الخطأ.</div>
+              <div class="ui-error" id="demoNameError" role="alert" hidden></div>
+            </div>
+            <div class="ui-field">
+              <label class="ui-label" for="demoProject">المشروع</label>
+              <span class="ui-select-wrap"><select class="ui-select" id="demoProject"><option>تشخيص شركة مدار</option><option>منصة عمل منجد</option><option value="archived" disabled>مشروع مؤرشف (غير متاح)</option></select></span>
+              <div class="ui-help">قائمة منسدلة أصلية منسّقة مع سهم مخصص.</div>
+            </div>
+            <div class="ui-field">
+              <label class="ui-label" for="demoDisabled">حقل معطّل</label>
+              <input class="ui-input" id="demoDisabled" type="text" value="غير قابل للتعديل" disabled>
+              <div class="ui-help">يُعرض للقراءة فقط عند تعطيل الحقل.</div>
+            </div>
+            <div class="ui-field">
+              <label class="ui-label" for="demoReadonly">حقل للقراءة فقط</label>
+              <input class="ui-input" id="demoReadonly" type="text" value="منصة عمل منجد" readonly>
+              <div class="ui-help">قابل للتركيز والنسخ لكنه غير قابل للتحرير.</div>
+            </div>
+            <div class="ui-field full">
+              <label class="ui-label" for="demoNotes">ملاحظات</label>
+              <textarea class="ui-textarea" id="demoNotes" placeholder="اكتب ملاحظة قصيرة…"></textarea>
+            </div>
+            <label class="ui-check full"><input type="checkbox" checked><span>إرسال إشعار إلى مسؤول المهمة عند الحفظ.</span></label>
+          </div>
+          <div class="ui-modal-actions">
+            <button type="submit" class="ui-btn" id="formSubmit">إرسال النموذج</button>
+            <button type="reset" class="ui-btn secondary">إعادة تعيين</button>
+          </div>
+        </form>
+        <div id="formStatus" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="states-section" id="menus" aria-labelledby="menusTitle">
+      <h2 id="menusTitle">القوائم المنسدلة</h2>
+      <div class="demo-grid">
+        <div class="demo-card">
+          <h3>قائمة إجراءات بلوحة المفاتيح</h3>
+          <div class="ui-menu-wrap">
+            <button type="button" class="ui-btn secondary" id="menuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="demoMenu">إجراءات المهمة ▾</button>
+            <div class="ui-menu" id="demoMenu" role="menu" aria-labelledby="menuBtn" hidden>
+              <button type="button" class="ui-menu-item" role="menuitem" data-menu-act="فتح المهمة">فتح المهمة <kbd>Enter</kbd></button>
+              <button type="button" class="ui-menu-item" role="menuitem" data-menu-act="تعليم كمكتملة">تعليم كمكتملة</button>
+              <button type="button" class="ui-menu-item" role="menuitem" data-menu-act="نسخ الرابط">نسخ الرابط</button>
+              <div class="ui-menu-sep" role="separator"></div>
+              <button type="button" class="ui-menu-item" role="menuitem" aria-disabled="true">إجراء معطّل</button>
+            </div>
+          </div>
+          <div class="demo-status" id="menuStatus" role="status" aria-live="polite">اضغط Enter أو السهم السفلي لفتح القائمة.</div>
+          <p class="demo-note">يدعم الأسهم للأعلى والأسفل وHome وEnd وEscape، ويُغلق بالنقر خارج القائمة.</p>
+        </div>
+        <div class="demo-card">
+          <h3>قائمة اختيار أصلية</h3>
+          <div class="ui-field">
+            <label class="ui-label" for="demoFilter">تصفية حسب الأولوية</label>
+            <span class="ui-select-wrap"><select class="ui-select" id="demoFilter"><option>كل الأولويات</option><option>عالية</option><option>متوسطة</option><option>منخفضة</option></select></span>
+            <div class="ui-help">تستخدم عنصر select الأصلي فتبقى متوافقة مع لوحة المفاتيح وقارئات الشاشة.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="states-section" id="modals" aria-labelledby="modalsTitle">
+      <h2 id="modalsTitle">النوافذ المنبثقة</h2>
+      <div class="demo-card">
+        <div class="demo-row">
+          <button type="button" class="ui-btn" id="openModal">فتح نافذة الإجراء</button>
+          <span class="demo-note" style="margin:0">تُحبس فيها حركة التركيز وتمنع خلفيتها، وتُغلق بمفتاح Escape أو بزر الإلغاء.</span>
+        </div>
+        <div class="demo-status" id="modalStatus" role="status" aria-live="polite"></div>
+      </div>
+      <div class="ui-modal-backdrop" id="demoModal" hidden>
+        <div class="ui-modal" role="dialog" aria-modal="true" aria-labelledby="demoModalTitle" aria-describedby="demoModalDesc">
+          <div class="ui-modal-head">
+            <div>
+              <h2 id="demoModalTitle">تأكيد إغلاق المهمة</h2>
+              <p id="demoModalDesc">سيتم تعليم المهمة كمكتملة وإزالتها من قائمة اليوم.</p>
+            </div>
+            <button type="button" class="ui-icon-btn" data-close-demo-modal aria-label="إغلاق النافذة">×</button>
+          </div>
+          <div class="ui-alert warning" role="status"><span class="ui-alert-icon" aria-hidden="true">!</span><div class="ui-alert-body">هذا إجراء تجريبي فقط، ولن يُحفظ أي تغيير.</div></div>
+          <div class="ui-modal-actions">
+            <button type="button" class="ui-btn" id="confirmModal">تأكيد الإجراء</button>
+            <button type="button" class="ui-btn secondary" data-close-demo-modal>إلغاء</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="states-section" id="tables" aria-labelledby="tablesTitle">
+      <h2 id="tablesTitle">الجداول والحالة الفارغة</h2>
+      <div class="demo-card">
+        <button type="button" class="ui-btn secondary demo-table-toggle" id="toggleEmpty">تبديل إلى الحالة الفارغة</button>
+        <div class="ui-table-wrap">
+          <table class="ui-table" id="demoTable">
+            <caption class="sr-only">جدول تجريبي للمهام</caption>
+            <thead><tr><th scope="col">المهمة</th><th scope="col">المسؤول</th><th scope="col">الاستحقاق</th><th scope="col">الحالة</th></tr></thead>
+            <tbody id="demoTableBody">
+              <tr><td class="wrap">مراجعة أسئلة نموذج التشخيص</td><td>أبرار</td><td>اليوم</td><td><span class="ui-pill info">مفتوحة</span></td></tr>
+              <tr><td class="wrap">اعتماد ألوان الهوية في النموذج</td><td>يزن</td><td>اليوم</td><td><span class="ui-pill info">مفتوحة</span></td></tr>
+              <tr><td class="wrap">جمع ملاحظات الفريق على المحاور</td><td>رزان</td><td>أمس</td><td><span class="ui-pill danger">متأخرة</span></td></tr>
+              <tr><td class="wrap">تحديث دليل التشخيص السريع</td><td>حسن</td><td>٢ يناير</td><td><span class="ui-pill ok">مكتملة</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="demo-note">يُمرَّر الجدول أفقيًا داخل إطاره على الجوال من دون تمرير الصفحة، وتُظهر الحالة الفارغة رسالة وزر إجراء.</p>
+      </div>
+    </section>
+
+    <section class="states-section" id="states" aria-labelledby="statesTitle">
+      <h2 id="statesTitle">الحالات الفارغة والتحميل والأخطاء</h2>
+      <div class="demo-grid">
+        <div class="demo-card">
+          <h3>الحالة الفارغة</h3>
+          <div class="ui-empty">
+            <span class="ui-empty-icon" aria-hidden="true">✓</span>
+            <strong>لا توجد مهام جديدة</strong>
+            <p>كل شيء تحت السيطرة. عند إضافة مهمة جديدة ستظهر هنا مباشرة.</p>
+            <button type="button" class="ui-btn secondary" data-demo-click="إضافة مهمة">إضافة مهمة</button>
+          </div>
+        </div>
+        <div class="demo-card">
+          <h3>التحميل</h3>
+          <div class="demo-skeleton-block" aria-hidden="true">
+            <span class="ui-skeleton" style="width:62%"></span>
+            <span class="ui-skeleton" style="width:88%"></span>
+            <span class="ui-skeleton" style="width:45%"></span>
+          </div>
+          <div class="demo-loading-line" role="status"><span class="ui-spinner" aria-hidden="true"></span>جارٍ تحميل بيانات الفريق…</div>
+        </div>
+        <div class="demo-card">
+          <h3>الخطأ وإعادة المحاولة</h3>
+          <div id="errorZone" role="status" aria-live="polite">
+            <div class="ui-alert danger" role="alert"><span class="ui-alert-icon" aria-hidden="true">×</span><div class="ui-alert-body"><strong>تعذّر التحميل:</strong> لم نتمكن من جلب جدول المواعيد.</div></div>
+            <div class="ui-modal-actions"><button type="button" class="ui-btn secondary" id="retryError">إعادة المحاولة</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="states-section" id="a11y" aria-labelledby="a11yTitle">
+      <h2 id="a11yTitle">الوصولية والتباين (WCAG AA)</h2>
+      <div class="demo-split">
+        <div class="demo-card">
+          <h3>تباين أزواج النصوص على الخلفيات الحالية</h3>
+          <div class="ui-table-wrap">
+            <table class="ui-table contrast-table" style="min-width:0">
+              <thead><tr><th scope="col">الزوج</th><th scope="col">النسبة</th><th scope="col">النتيجة</th></tr></thead>
+              <tbody id="contrastBody"></tbody>
+            </table>
+          </div>
+          <p class="demo-note">تُحسب النسب مباشرة من متغيرات التصميم الحالية، وتتحدث عند تبديل الوضع الفاتح والداكن. الحد الأدنى للنص العادي 4.5:1.</p>
+        </div>
+        <div class="demo-card">
+          <h3>قائمة تحقق الوصولية</h3>
+          <ul class="a11y-list">
+            <li>اتجاه الصفحة من اليمين إلى اليسار مع خصائص منطقية للهوامش والمحاذاة.</li>
+            <li>جميع العناصر التفاعلية قابلة للوصول بلوحة المفاتيح مع إطار تركيز واضح.</li>
+            <li>القوائم والنوافذ المنبثقة تدعم Escape وحبس التركيز وإعادة التركيز إلى المُشغّل.</li>
+            <li>التنبيهات والحالات الحيّة تستخدم role=status وaria-live للإعلان عن التغيير.</li>
+            <li>الحركة تحترم prefers-reduced-motion وتعطّل التحولات والوميض.</li>
+            <li>الزوايا تستخدم corner-shape: squircle مع سلّم نصف قطر بديل للمتصفحات غير الداعمة.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  const root = document.documentElement;
+  const themeToggle = document.getElementById('themeToggle');
+  function applyTheme(light){
+    if(light){
+      root.dataset.theme = 'light';
+      themeToggle.setAttribute('aria-pressed', 'true');
+      themeToggle.textContent = 'الوضع الداكن';
+      themeToggle.title = 'تبديل إلى الوضع الداكن';
+    } else {
+      delete root.dataset.theme;
+      themeToggle.setAttribute('aria-pressed', 'false');
+      themeToggle.textContent = 'الوضع الفاتح';
+      themeToggle.title = 'تبديل إلى الوضع الفاتح';
+    }
+    renderContrast();
+  }
+  themeToggle.addEventListener('click', function(){ applyTheme(root.dataset.theme !== 'light'); });
+
+  /* أزرار العرض */
+  const clickStatus = document.getElementById('clickStatus');
+  document.addEventListener('click', function(e){
+    const demo = e.target.closest('[data-demo-click]');
+    if(demo){
+      clickStatus.textContent = 'تم الضغط: ' + demo.getAttribute('data-demo-click');
+    }
+    if(e.target.closest('[data-dismiss-demo]')){
+      const alert = e.target.closest('.ui-alert');
+      if(alert) alert.remove();
+    }
+  });
+
+  /* النموذج */
+  const form = document.getElementById('demoForm');
+  const name = document.getElementById('demoName');
+  const nameError = document.getElementById('demoNameError');
+  const formSubmit = document.getElementById('formSubmit');
+  const formStatus = document.getElementById('formStatus');
+  function validateName(){
+    const value = name.value.trim();
+    if(!value){
+      name.setAttribute('aria-invalid', 'true');
+      nameError.textContent = 'اكتب اسم المهمة أولًا.';
+      nameError.hidden = false;
+      name.focus({preventScroll:true});
+      return false;
+    }
+    name.removeAttribute('aria-invalid');
+    nameError.hidden = true;
+    nameError.textContent = '';
+    return true;
+  }
+  name.addEventListener('input', function(){
+    if(name.getAttribute('aria-invalid') === 'true' && name.value.trim()) validateName();
+  });
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    formStatus.innerHTML = '';
+    if(!validateName()) return;
+    formSubmit.disabled = true;
+    formSubmit.innerHTML = '<span class="ui-spinner" aria-hidden="true"></span>جارٍ الإرسال…';
+    setTimeout(function(){
+      formSubmit.disabled = false;
+      formSubmit.textContent = 'إرسال النموذج';
+      form.reset();
+      formStatus.innerHTML = '<div class="ui-alert success" role="status" style="margin-top:12px"><span class="ui-alert-icon" aria-hidden="true">✓</span><div class="ui-alert-body"><strong>نجاح:</strong> أُرسل النموذج التجريبي بنجاح.</div></div>';
+      name.focus({preventScroll:true});
+    }, 550);
+  });
+  form.addEventListener('reset', function(){
+    name.removeAttribute('aria-invalid');
+    nameError.hidden = true;
+    nameError.textContent = '';
+    formStatus.innerHTML = '';
+  });
+
+  /* القائمة المنسدلة */
+  const menuBtn = document.getElementById('menuBtn');
+  const menu = document.getElementById('demoMenu');
+  const menuStatus = document.getElementById('menuStatus');
+  const menuItems = function(){
+    return Array.prototype.slice.call(menu.querySelectorAll('[role="menuitem"]:not([aria-disabled="true"])'));
+  };
+  function openMenu(focusIndex){
+    menu.hidden = false;
+    menuBtn.setAttribute('aria-expanded', 'true');
+    const items = menuItems();
+    if(items.length){
+      const i = typeof focusIndex === 'number' ? focusIndex : 0;
+      items[(i + items.length) % items.length].focus({preventScroll:true});
+    }
+  }
+  function closeMenu(restore){
+    menu.hidden = true;
+    menuBtn.setAttribute('aria-expanded', 'false');
+    if(restore) menuBtn.focus({preventScroll:true});
+  }
+  menuBtn.addEventListener('click', function(){
+    if(menu.hidden) openMenu(0); else closeMenu(false);
+  });
+  menuBtn.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+      e.preventDefault();
+      openMenu(e.key === 'ArrowUp' ? -1 : 0);
+    }
+  });
+  menu.addEventListener('keydown', function(e){
+    const items = menuItems();
+    if(!items.length) return;
+    const idx = items.indexOf(document.activeElement);
+    if(e.key === 'ArrowDown'){ e.preventDefault(); items[(idx + 1) % items.length].focus(); }
+    else if(e.key === 'ArrowUp'){ e.preventDefault(); items[(idx - 1 + items.length) % items.length].focus(); }
+    else if(e.key === 'Home'){ e.preventDefault(); items[0].focus(); }
+    else if(e.key === 'End'){ e.preventDefault(); items[items.length - 1].focus(); }
+    else if(e.key === 'Escape'){ e.preventDefault(); closeMenu(true); }
+    else if(e.key === 'Tab'){ closeMenu(false); }
+  });
+  menu.addEventListener('click', function(e){
+    const item = e.target.closest('[data-menu-act]');
+    if(!item) return;
+    menuStatus.textContent = 'اخترت: ' + item.getAttribute('data-menu-act');
+    closeMenu(true);
+  });
+  document.addEventListener('click', function(e){
+    if(!menu.hidden && !e.target.closest('#menuBtn') && !e.target.closest('#demoMenu')) closeMenu(false);
+  });
+
+  /* النافذة المنبثقة */
+  const modal = document.getElementById('demoModal');
+  const openModalBtn = document.getElementById('openModal');
+  const modalStatus = document.getElementById('modalStatus');
+  const confirmModal = document.getElementById('confirmModal');
+  let modalLastFocus = null;
+  function modalFocusables(){
+    return Array.prototype.slice.call(modal.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')).filter(function(el){ return !el.disabled && el.offsetParent !== null; });
+  }
+  function openDemoModal(){
+    modalLastFocus = document.activeElement;
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    const f = modalFocusables();
+    if(f.length) f[0].focus({preventScroll:true});
+  }
+  function closeDemoModal(message){
+    if(modal.hidden) return;
+    modal.hidden = true;
+    document.body.style.overflow = '';
+    if(message) modalStatus.textContent = message;
+    if(modalLastFocus && document.contains(modalLastFocus)) modalLastFocus.focus({preventScroll:true});
+    else openModalBtn.focus({preventScroll:true});
+  }
+  openModalBtn.addEventListener('click', openDemoModal);
+  confirmModal.addEventListener('click', function(){ closeDemoModal('تم تأكيد الإجراء التجريبي.'); });
+  modal.addEventListener('click', function(e){
+    if(e.target === modal || e.target.closest('[data-close-demo-modal]')) closeDemoModal('أُلغي الإجراء.');
+  });
+  document.addEventListener('keydown', function(e){
+    if(modal.hidden) return;
+    if(e.key === 'Escape'){ e.preventDefault(); closeDemoModal('أُغلقت النافذة.'); return; }
+    if(e.key === 'Tab'){
+      const f = modalFocusables();
+      if(!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if(e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))){ e.preventDefault(); last.focus(); }
+      else if(!e.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))){ e.preventDefault(); first.focus(); }
+    }
+  });
+
+  /* الجدول: الحالة الفارغة */
+  const originalRows = document.getElementById('demoTableBody').innerHTML;
+  const toggleEmpty = document.getElementById('toggleEmpty');
+  let emptyShown = false;
+  toggleEmpty.addEventListener('click', function(){
+    emptyShown = !emptyShown;
+    const body = document.getElementById('demoTableBody');
+    if(emptyShown){
+      body.innerHTML = '<tr><td colspan="4" style="white-space:normal;padding:0;border-bottom:0"><div class="ui-empty" style="border:0;border-radius:0;background:transparent"><span class="ui-empty-icon" aria-hidden="true">◇</span><strong>لا توجد مهام مطابقة</strong><p>جرّب تغيير المرشّح أو أضف مهمة جديدة.</p></div></td></tr>';
+      toggleEmpty.textContent = 'إظهار الصفوف';
+    } else {
+      body.innerHTML = originalRows;
+      toggleEmpty.textContent = 'تبديل إلى الحالة الفارغة';
+    }
+  });
+
+  /* الخطأ وإعادة المحاولة */
+  const errorZone = document.getElementById('errorZone');
+  errorZone.addEventListener('click', function(e){
+    if(!e.target.closest('#retryError')) return;
+    errorZone.innerHTML = '<div class="demo-loading-line" role="status"><span class="ui-spinner" aria-hidden="true"></span>جارٍ إعادة المحاولة…</div>';
+    setTimeout(function(){
+      errorZone.innerHTML = '<div class="ui-alert success" role="status"><span class="ui-alert-icon" aria-hidden="true">✓</span><div class="ui-alert-body"><strong>تم الاستعادة:</strong> عاد الاتصال وعُرضت البيانات التجريبية.</div></div>';
+    }, 600);
+  });
+
+  /* حساب التباين */
+  function parseColor(str){
+    const m = str.match(/rgba?\(([^)]+)\)/);
+    if(!m) return null;
+    const p = m[1].split(',').map(function(v){ return parseFloat(v.trim()); });
+    return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+  }
+  function luminance(c){
+    const a = c.slice(0, 3).map(function(v){
+      v = v / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+  }
+  function contrast(fg, bg){
+    const l1 = luminance(fg), l2 = luminance(bg);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  function token(name){
+    return getComputedStyle(root).getPropertyValue(name).trim();
+  }
+  function resolveToken(name){
+    const val = token(name);
+    if(val.startsWith('#')) return parseColor(hexToRgb(val));
+    return parseColor(val);
+  }
+  function hexToRgb(hex){
+    hex = hex.replace('#', '');
+    if(hex.length === 3) hex = hex.split('').map(function(c){ return c + c; }).join('');
+    return 'rgb(' + parseInt(hex.slice(0, 2), 16) + ',' + parseInt(hex.slice(2, 4), 16) + ',' + parseInt(hex.slice(4, 6), 16) + ')';
+  }
+  const pairs = [
+    ['النص الأساسي على الخلفية', '--text', '--bg'],
+    ['النص الثانوي على السطح', '--text-2', '--surface'],
+    ['النص الثالث على اللوحة المنبثقة', '--text-3', '--popover'],
+    ['النص الرابع على السطح', '--text-4', '--surface'],
+    ['لون التمييز على السطح', '--accent', '--surface'],
+    ['لون المعلومات على السطح', '--info', '--surface'],
+    ['لون النجاح على السطح', '--ok', '--surface'],
+    ['لون الخطر على السطح', '--danger', '--surface'],
+    ['نص الحقل التوضيحي على الحقل', '--placeholder', '--field'],
+    ['النص على خلفية التمييز', '--text-on-accent', '--accent'],
+    ['نص الشريط الجانبي على الشريط', '--sidebar-text', '--sidebar'],
+    ['نص الشريط الثانوي على الشريط', '--sidebar-muted', '--sidebar']
+  ];
+  function renderContrast(){
+    const body = document.getElementById('contrastBody');
+    if(!body) return;
+    body.innerHTML = pairs.map(function(pair){
+      const fg = resolveToken(pair[1]), bg = resolveToken(pair[2]);
+      const ratio = fg && bg ? contrast(fg, bg) : 0;
+      const pass = ratio >= 4.5;
+      const fgHex = token(pair[1]), bgHex = token(pair[2]);
+      return '<tr><td><span class="swatch" style="background:' + fgHex + '"></span><span class="swatch" style="background:' + bgHex + '"></span>' + pair[0] + '</td>' +
+        '<td class="ratio ' + (pass ? 'pass' : 'fail') + '">' + ratio.toFixed(2) + ':1</td>' +
+        '<td><span class="ui-pill ' + (pass ? 'ok' : 'danger') + '">' + (pass ? 'ناجح' : 'يحتاج تحسينًا') + '</span></td></tr>';
+    }).join('');
+  }
+  renderContrast();
+})();
+</script>
+</body>
+</html>
