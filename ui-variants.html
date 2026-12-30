@@ -472,7 +472,6 @@ function renderA(){
   return `
   <div class="v-a">
     <aside class="v-a-side" aria-label="التنقل الرئيسي">
-      <img class="v-a-brand" src="assets/brand.png?v=2" alt="شعار منجد">
       <div>
         <div class="v-a-side-label">مساحة عمل منجد</div>
         <nav class="v-a-nav">${nav}</nav>
@@ -812,6 +811,7 @@ let current = (params.get('variant') || 'A').toUpperCase();
 if(!variants[current]) current = 'A';
 
 function render(){
+  document.body.classList.toggle('variant-a', current === 'A');
   document.getElementById('app').innerHTML = variants[current].render();
   document.getElementById('variantLabel').textContent = current + ' — ' + variants[current].name;
   document.title = 'نموذج واجهة منجد · ' + current + ' — ' + variants[current].name;
