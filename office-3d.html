@@ -31,6 +31,10 @@
   .hint.show{opacity:1}
   .toast{position:absolute;top:70px;left:50%;transform:translate(-50%,-6px);background:rgba(6,27,66,.95);border:1px solid var(--accent-border);color:var(--text);border-radius:var(--r-pill);padding:7px 14px;font-size:12px;font-weight:700;box-shadow:var(--shadow-md);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;z-index:14;max-width:calc(100% - 24px);text-align:center}
   .toast.show{opacity:1;transform:translate(-50%,0)}
+  .fp-crosshair{display:none;position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(6,27,66,.7),inset 0 0 0 1px rgba(6,27,66,.45);z-index:8;pointer-events:none}
+  body.first-person .fp-crosshair{display:block}
+  body.first-person #canvasHost canvas{cursor:grab}
+  body.first-person.dragging-look #canvasHost canvas{cursor:grabbing}
   .panel{
     position:absolute;top:72px;left:16px;width:min(305px,calc(100% - 32px));
     max-height:calc(100% - 150px);overflow:auto;background:var(--popover);border:1px solid var(--line-2);
@@ -232,6 +236,7 @@
       </div>
       <div class="hud-actions">
         <div class="office-clock"><span>الوقت في المكتب</span><b id="ownTimerValue">٠٠:٠٠:٠٠</b></div>
+        <button type="button" class="hud-btn" id="viewBtn" aria-pressed="false">منظور أول</button>
         <button type="button" class="hud-btn" id="throwBtn">ارمِ ورقة</button>
         <button type="button" class="hud-btn" id="micBtn">فتح المايك</button>
         <div class="badge">نموذج تجريبي · المكتب ثلاثي الأبعاد</div>
@@ -239,11 +244,12 @@
     </div>
     <div class="hint" id="hint" role="status" aria-live="polite"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <div class="help-pill"><b>تحرّك</b> بالأسهم أو بالنقر على الأرض · <b>E</b> للتفاعل مع الموظف القريب · <b>F</b> لرمي ورقة</div>
+    <div class="help-pill"><b>تحرّك</b> بالأسهم أو بالنقر على الأرض · <b>E</b> للتفاعل مع الموظف القريب · <b>F</b> لرمي ورقة · <b>V</b> لمنظور الشخص الأول</div>
     <div class="legend"><b>أنت: يزن</b><span>فريق منجد: أبرار · رزان · جمانة · حسن</span></div>
     <div class="joystick" id="joystick" aria-label="عصا التحكم بالحركة"><div class="joystick-knob" id="joystickKnob"></div></div>
     <aside class="panel" id="panel" role="dialog" aria-modal="false" aria-label="بطاقة الموظف"></aside>
   </div>
+  <div class="fp-crosshair" id="fpCrosshair" aria-hidden="true"></div>
   <div class="wall-modal" id="wallModal" hidden>
     <div class="wall-card" role="dialog" aria-modal="true" aria-labelledby="wallModalTitle">
       <div class="wall-card-head">
@@ -276,6 +282,7 @@
   const wallModalTitle = document.getElementById('wallModalTitle');
   const wallModalBody = document.getElementById('wallModalBody');
   const rotateOverlay = document.getElementById('rotateOverlay');
+  const viewBtn = document.getElementById('viewBtn');
   const isTouch = (window.matchMedia && window.matchMedia('(pointer:coarse)').matches) || (navigator.maxTouchPoints || 0) > 0;
   if(isTouch) document.documentElement.classList.add('touch-device');
 
@@ -1543,6 +1550,9 @@
     panelOpen: false,
     panelMsg: '',
     wallModal: null,
+    firstPerson: false,
+    fpYaw: Math.PI,
+    fpPitch: 0,
     throwCooldown: 0,
     toastTimer: null,
     micOn: false,
@@ -1567,6 +1577,34 @@
     }
   }
   updateClocks(0);
+  const fpLook = new THREE.Vector3();
+  function setFirstPerson(on){
+    state.firstPerson = !!on;
+    document.body.classList.toggle('first-person', state.firstPerson);
+    document.body.classList.remove('dragging-look');
+    if(renderer && renderer.domElement) renderer.domElement.style.cursor = '';
+    if(state.firstPerson){
+      state.fpYaw = Math.abs(player.rotation.y) < 0.001 ? Math.PI : player.rotation.y;
+      state.fpPitch = 0;
+      player.visible = false;
+      state.moveTarget = null;
+      state.pendingAction = null;
+      marker.visible = false;
+      camera.fov = isTouch ? 68 : 62;
+      showToast('منظور الشخص الأول — اسحب للنظر حولك');
+    } else {
+      player.rotation.y = state.fpYaw;
+      player.visible = true;
+      camera.fov = 45;
+      camera.position.set(player.position.x * 0.22, 11.15, 16.2 + player.position.z * 0.08);
+    }
+    camera.updateProjectionMatrix();
+    if(viewBtn){
+      viewBtn.textContent = state.firstPerson ? 'منظور خارجي' : 'منظور أول';
+      viewBtn.classList.toggle('on', state.firstPerson);
+      viewBtn.setAttribute('aria-pressed', state.firstPerson ? 'true' : 'false');
+    }
+  }
   const playerRadius = 0.4;
   function clamp(value, min, max){ return Math.max(min, Math.min(max, value)); }
   function resolveCollision(x, z){
@@ -2016,6 +2054,7 @@
     if(MOVE_CODES.indexOf(e.code) !== -1) state.pressed[e.code] = true;
     if(e.code === 'KeyE' && !e.repeat){ triggerInteract(); }
     if(e.code === 'KeyF' && !e.repeat){ throwPaperAt(nearestEmployeeToPlayer()); }
+    if(e.code === 'KeyV' && !e.repeat){ setFirstPerson(!state.firstPerson); }
     if(e.code === 'Escape') closePanel();
   });
   window.addEventListener('keyup', function(e){
@@ -2035,11 +2074,16 @@
     });
   }
 
-  /* ---------- زر رمي الورق ---------- */
+  /* ---------- زر رمي الورق ومنظور الشخص الأول ---------- */
   const throwBtn = document.getElementById('throwBtn');
   if(throwBtn){
     throwBtn.addEventListener('click', function(){
       throwPaperAt(nearestEmployeeToPlayer());
+    });
+  }
+  if(viewBtn){
+    viewBtn.addEventListener('click', function(){
+      setFirstPerson(!state.firstPerson);
     });
   }
 
@@ -2093,8 +2137,7 @@
     pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   }
-  renderer.domElement.addEventListener('pointerdown', function(e){
-    if(e.button !== 0) return;
+  function handleCanvasClick(e){
     if(state.panelOpen) closePanel();
     pointerToNdc(e);
     raycaster.setFromCamera(pointer, camera);
@@ -2111,14 +2154,49 @@
       marker.position.set(state.moveTarget.x, 0.03, state.moveTarget.z);
       marker.visible = true;
     }
+  }
+  let lookDrag = null;
+  renderer.domElement.addEventListener('pointerdown', function(e){
+    if(state.firstPerson){
+      if(e.pointerType === 'mouse' && e.button !== 0) return;
+      lookDrag = {pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, moved: 0};
+      try { renderer.domElement.setPointerCapture(e.pointerId); } catch(err) {}
+      document.body.classList.add('dragging-look');
+      if(e.cancelable) e.preventDefault();
+      return;
+    }
+    if(e.button !== 0) return;
+    handleCanvasClick(e);
   });
   renderer.domElement.addEventListener('pointermove', function(e){
-    if(e.pointerType === 'touch') return;
+    if(state.firstPerson && lookDrag && e.pointerId === lookDrag.pointerId){
+      const dx = e.clientX - lookDrag.lastX;
+      const dy = e.clientY - lookDrag.lastY;
+      lookDrag.lastX = e.clientX;
+      lookDrag.lastY = e.clientY;
+      lookDrag.moved += Math.abs(dx) + Math.abs(dy);
+      state.fpYaw -= dx * 0.0042;
+      state.fpPitch = clamp(state.fpPitch - dy * 0.0034, -0.52, 0.5);
+      if(e.cancelable) e.preventDefault();
+      return;
+    }
+    if(e.pointerType === 'touch' || state.firstPerson) return;
     pointerToNdc(e);
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects(clickables, false);
     renderer.domElement.style.cursor = hits.length ? 'pointer' : 'default';
   });
+  function endLookDrag(e, cancelled){
+    if(!lookDrag) return;
+    if(e && e.pointerId !== undefined && e.pointerId !== lookDrag.pointerId) return;
+    const drag = lookDrag;
+    lookDrag = null;
+    document.body.classList.remove('dragging-look');
+    try { renderer.domElement.releasePointerCapture(drag.pointerId); } catch(err) {}
+    if(!cancelled && drag.moved < 10) handleCanvasClick(e);
+  }
+  renderer.domElement.addEventListener('pointerup', function(e){ endLookDrag(e, false); });
+  renderer.domElement.addEventListener('pointercancel', function(e){ endLookDrag(e, true); });
 
   /* ---------- الحلقة الحركية ---------- */
   function movePlayer(dx, dz, dt){
@@ -2151,25 +2229,63 @@
     let moving = false;
     if(!state.panelOpen && !state.wallModal){
       let dx = 0, dz = 0;
-      if(state.pressed.ArrowUp || state.pressed.KeyW) dz -= 1;
-      if(state.pressed.ArrowDown || state.pressed.KeyS) dz += 1;
-      if(state.pressed.ArrowLeft || state.pressed.KeyA) dx -= 1;
-      if(state.pressed.ArrowRight || state.pressed.KeyD) dx += 1;
-      if(joy.active && Math.hypot(joy.x, joy.y) > 0.16){ dx += joy.x; dz += joy.y; }
-      if(dx || dz){
-        state.moveTarget = null;
-        state.pendingAction = null;
-        marker.visible = false;
-        moving = movePlayer(dx, dz, dt) > 0.002;
-      } else if(state.moveTarget){
-        const tx = state.moveTarget.x - player.position.x;
-        const tz = state.moveTarget.z - player.position.z;
-        const dist = Math.hypot(tx, tz);
-        if(dist < 0.12){
+      if(state.firstPerson){
+        if(state.pressed.ArrowLeft) state.fpYaw += 1.9 * dt;
+        if(state.pressed.ArrowRight) state.fpYaw -= 1.9 * dt;
+        let fwd = 0, strafe = 0;
+        if(state.pressed.ArrowUp || state.pressed.KeyW) fwd += 1;
+        if(state.pressed.ArrowDown || state.pressed.KeyS) fwd -= 1;
+        if(state.pressed.KeyD) strafe += 1;
+        if(state.pressed.KeyA) strafe -= 1;
+        if(joy.active && Math.hypot(joy.x, joy.y) > 0.16){ fwd += -joy.y; strafe += joy.x; }
+        if(fwd || strafe){
+          const sy = Math.sin(state.fpYaw), cy = Math.cos(state.fpYaw);
+          dx = fwd * sy - strafe * cy;
+          dz = fwd * cy + strafe * sy;
+        }
+        if(dx || dz){
           state.moveTarget = null;
+          state.pendingAction = null;
           marker.visible = false;
-        } else {
-          moving = movePlayer(tx / dist, tz / dist, dt) > 0.002;
+          moving = movePlayer(dx, dz, dt) > 0.002;
+          player.rotation.y = state.fpYaw;
+        } else if(state.moveTarget){
+          const tx = state.moveTarget.x - player.position.x;
+          const tz = state.moveTarget.z - player.position.z;
+          const dist = Math.hypot(tx, tz);
+          if(dist < 0.12){
+            state.moveTarget = null;
+            marker.visible = false;
+          } else {
+            const mdx = tx / dist, mdz = tz / dist;
+            moving = movePlayer(mdx, mdz, dt) > 0.002;
+            const targetYaw = Math.atan2(mdx, mdz);
+            const diff = Math.atan2(Math.sin(targetYaw - state.fpYaw), Math.cos(targetYaw - state.fpYaw));
+            state.fpYaw += diff * Math.min(1, dt * 5);
+            player.rotation.y = state.fpYaw;
+          }
+        }
+      } else {
+        if(state.pressed.ArrowUp || state.pressed.KeyW) dz -= 1;
+        if(state.pressed.ArrowDown || state.pressed.KeyS) dz += 1;
+        if(state.pressed.ArrowLeft || state.pressed.KeyA) dx -= 1;
+        if(state.pressed.ArrowRight || state.pressed.KeyD) dx += 1;
+        if(joy.active && Math.hypot(joy.x, joy.y) > 0.16){ dx += joy.x; dz += joy.y; }
+        if(dx || dz){
+          state.moveTarget = null;
+          state.pendingAction = null;
+          marker.visible = false;
+          moving = movePlayer(dx, dz, dt) > 0.002;
+        } else if(state.moveTarget){
+          const tx = state.moveTarget.x - player.position.x;
+          const tz = state.moveTarget.z - player.position.z;
+          const dist = Math.hypot(tx, tz);
+          if(dist < 0.12){
+            state.moveTarget = null;
+            marker.visible = false;
+          } else {
+            moving = movePlayer(tx / dist, tz / dist, dt) > 0.002;
+          }
         }
       }
       if(state.pendingAction){
@@ -2230,10 +2346,22 @@
       hintEl.classList.remove('show');
     }
 
-    camera.position.x += (player.position.x * 0.22 - camera.position.x) * Math.min(1, dt * 2.2);
-    camera.position.y += (11.15 - camera.position.y) * Math.min(1, dt * 2.2);
-    camera.position.z += (16.2 + player.position.z * 0.08 - camera.position.z) * Math.min(1, dt * 2.2);
-    camera.lookAt(player.position.x * 0.18, 0.55, -0.35);
+    if(state.firstPerson){
+      const eyeY = 1.58 + playerBody.position.y * 0.5;
+      camera.position.set(player.position.x, eyeY, player.position.z);
+      const cp = Math.cos(state.fpPitch);
+      fpLook.set(
+        player.position.x + Math.sin(state.fpYaw) * cp,
+        eyeY + Math.sin(state.fpPitch),
+        player.position.z + Math.cos(state.fpYaw) * cp
+      );
+      camera.lookAt(fpLook);
+    } else {
+      camera.position.x += (player.position.x * 0.22 - camera.position.x) * Math.min(1, dt * 2.2);
+      camera.position.y += (11.15 - camera.position.y) * Math.min(1, dt * 2.2);
+      camera.position.z += (16.2 + player.position.z * 0.08 - camera.position.z) * Math.min(1, dt * 2.2);
+      camera.lookAt(player.position.x * 0.18, 0.55, -0.35);
+    }
     renderer.render(scene, camera);
     if(loadingEl && !loadingEl.classList.contains('is-hidden')) loadingEl.classList.add('is-hidden');
   }
